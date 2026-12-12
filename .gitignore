@@ -1,0 +1,16 @@
+/aura_client
+/aura_server
+/aura_import
+/test_engine
+/test_gui
+/test_tcp
+*.exe
+*.o
+*.db
+*.db-shm
+*.db-wal
+*.db-journal
+*.sqlite*
+*.zip
+/linux-x86_64/
+.env

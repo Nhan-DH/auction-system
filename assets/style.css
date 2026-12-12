@@ -1,0 +1,46 @@
+* {font-family:"DejaVu Sans",sans-serif;font-size:14px;color:#162439;}
+window,.canvas {background:#f6f7fb;}
+#sidebar {background:#142035;}
+#sidebar label {color:#f8faff;}
+#sidebar .nav {background:transparent;border:0;box-shadow:none;padding:14px 12px;}
+#sidebar .nav label {color:#c3cfe3;font-size:14px;}
+#sidebar .selected,#sidebar .nav:hover {background:#293951;}
+#sidebar .selected {border-left:3px solid #ff6434;}
+#sidebar .selected label {color:white;}
+#sidebar .brand {font-size:29px;font-weight:bold;letter-spacing:-1px;}
+#sidebar .caption {font-size:11px;color:#95a6bf;letter-spacing:1px;font-weight:bold;}
+#sidebar .connected {color:#7ee7c1;font-size:12px;}
+#sidebar .address {color:#a8b5ca;font-size:12px;}
+label.title {font-size:26px;font-weight:bold;letter-spacing:-1px;}
+label.heading {font-weight:bold;font-size:20px;letter-spacing:-0.45px;}
+label.heroTitle {font-size:34px;font-weight:bold;letter-spacing:-1.2px;}
+label.accent {color:#bc431e;font-size:12px;font-weight:bold;letter-spacing:1px;}
+label.muted {font-size:12px;color:#64748b;}
+label.price {font-size:17px;font-weight:bold;letter-spacing:-0.4px;}
+label.name {font-weight:bold;font-size:16px;}
+label.detail {color:#4d5c73;}
+label.green {font-weight:bold;color:#147556;}
+label.tag,label.live,label.soon,label.clock,label.warn {font-size:12px;font-weight:bold;padding:6px 10px;border-radius:12px;}
+label.tag {color:#a35618;background:#fff0da;}
+label.live {color:#cf342d;background:#fff1ef;}
+label.soon {color:#2557bd;background:#eef4ff;}
+label.clock {color:white;background:rgba(13,25,43,0.88);border-radius:8px;}
+label.warn {color:white;background:#cb3b27;}
+button,entry,combobox button,spinbutton {border-radius:10px;background:white;border:1px solid #dbe1ea;box-shadow:none;text-shadow:none;padding:9px 14px;min-height:20px;}
+button label {font-size:13px;font-weight:bold;}
+button:hover {background:#fff1e9;border-color:#ffbda6;}
+button.hot,button.hot:hover {background:#f35526;border-color:#f35526;padding:11px 17px;}
+button.hot:hover {background:#d94116;}
+button.hot label,button.chip label {color:white;}
+button.chip,button.off {border:0;border-radius:17px;background:#162439;padding:7px 13px;}
+button.off {background:transparent;}
+button.off:hover {background:#e7ecf3;}
+button.off label {color:#5e6c82;}
+button.arrow {background:#f1f4f8;border:0;padding:7px;border-radius:18px;}
+button.arrow:hover {background:#ffdccd;}
+entry:focus {border-color:#f35526;}
+.panel {background:white;border-radius:16px;border:1px solid #e3e8f0;}
+#toast {background:#192942;color:white;border-radius:12px;padding:13px 22px;}
+scrollbar slider {min-width:5px;background:#ccd5e2;}
+dialog {background:#f6f7fb;}
+.logo { background:#f45929; border-radius:12px; }
