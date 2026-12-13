@@ -44,3 +44,5 @@ entry:focus {border-color:#f35526;}
 scrollbar slider {min-width:5px;background:#ccd5e2;}
 dialog {background:#f6f7fb;}
 .logo { background:#f45929; border-radius:12px; }
+entry.invalid,entry.invalid:focus {border-color:#cc392f;background:#fff8f7;}
+label.auth-feedback {font-size:13px;color:#b53420;}

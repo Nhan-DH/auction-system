@@ -1,5 +1,5 @@
-#ifndef STORAGE_H
-#define STORAGE_H
+#ifndef DATABASE_H
+#define DATABASE_H
 #include "auction.h"
 #include <sqlite3.h>
 sqlite3 *load_db(Engine *e, Str path);

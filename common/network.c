@@ -1,4 +1,5 @@
-#include "net.h"
+#include "network.h"
+#include "protocol.h"
 #include <signal.h>
 bool start_net(void) {
 #ifdef _WIN32
@@ -52,14 +53,15 @@ static void consume(Buffer *b, size_t len) {
     memmove(b->data, b->data + len, b->size);
 }
 void enqueue(Stream *s, J *obj) {
-    char *data = json_dumps(obj, JSON_COMPACT);
+    char *data = encode_message(obj);
     if (!data) {
         s->failed = true;
         return;
     }
     size_t len = strlen(data);
     uint32_t prefix = htonl((uint32_t)len);
-    if (s->out.size + len + 4 > 16777216 || !append(&s->out, &prefix, 4) || !append(&s->out, data, len))
+    if (s->out.size + len + 4 > RESPONSE_LIMIT || !append(&s->out, &prefix, 4) ||
+        !append(&s->out, data, len))
         s->failed = true;
     free(data);
 }
@@ -95,7 +97,7 @@ void receive_stream(Stream *s, size_t limit, void (*handle)(Stream *, J *)) {
         }
         if (s->in.size < size + 4)
             return;
-        J *d = json_loadb((char *)s->in.data + 4, size, JSON_REJECT_DUPLICATES, NULL);
+        J *d = decode_message((char *)s->in.data + 4, size);
         consume(&s->in, size + 4);
         if (!json_is_object(d)) {
             json_decref(d);

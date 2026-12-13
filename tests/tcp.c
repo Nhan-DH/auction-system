@@ -1,5 +1,5 @@
 // Two real TCP connections. The server runs separately with a fresh DB.
-#include "net.h"
+#include "network.h"
 #include <assert.h>
 static Socket join_server(int port) {
     Socket fd = socket(AF_INET, SOCK_STREAM, 0);

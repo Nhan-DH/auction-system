@@ -1,5 +1,5 @@
 // Offline conversion of legacy JSON. No network connections are made.
-#include "storage.h"
+#include "database.h"
 #include <openssl/evp.h>
 #include <ctype.h>
 static Int ms(J *x) { return (Int)(json_number_value(x) * 1000.0 + 0.5); }

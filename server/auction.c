@@ -1,7 +1,4 @@
-#include "auction.h"
-#include <openssl/evp.h>
-#include <openssl/crypto.h>
-#include <openssl/rand.h>
+#include "auth.h"
 #include <ctype.h>
 #include <stdarg.h>
 #include <limits.h>
@@ -16,45 +13,16 @@ void free_engine(Engine *e) {
     json_decref(e->rooms);
     json_decref(e->images);
 }
-static void hex(char *out, unsigned char *bytes, size_t n) {
-    for (size_t i = 0; i < n; i++)
-        sprintf(out + 2 * i, "%02x", bytes[i]);
-}
-static bool digest(Str pass, Str salt, char *out, size_t n) {
-    unsigned char key[64];
-    if (!EVP_PBE_scrypt(pass, strlen(pass), (unsigned char *)salt, strlen(salt), 16384, 8, 1,
-                        64 * 1024 * 1024, key, n))
-        return false;
-    hex(out, key, n);
-    OPENSSL_cleanse(key, sizeof key);
-    return true;
-}
-static J *account(Str pass, Str email, Str phone) {
-    unsigned char random[16];
-    char salt[33], hash[65];
-    if (RAND_bytes(random, sizeof random) != 1)
-        return NULL;
-    hex(salt, random, 16);
-    if (!digest(pass, salt, hash, 32))
-        return NULL;
-    return json_pack("{s:s,s:s,s:s,s:s,s:i,s:i,s:i,s:s}", "salt", salt, "hash", hash, "email", email,
-                     "phone", phone, "points", 0, "bad", 0, "lock", 0, "room", "");
-}
 static void lower(char *dest, Str src) {
     while (*src)
         *dest++ = tolower((unsigned char)*src++);
     *dest = 0;
 }
-static bool valid_name(Str s, bool code) {
+static bool valid_product_code(Str s) {
     for (; *s; s++)
-        if (!isalnum((unsigned char)*s) && *s != '_' && (!code || *s != '-'))
+        if (!isalnum((unsigned char)*s) && *s != '_' && *s != '-')
             return false;
     return true;
-}
-static bool valid_email(Str email) {
-    Str at = strchr(email, '@'), dot = strrchr(email, '.');
-    return at && at != email && !strchr(at + 1, '@') && dot && dot > at + 1 && dot[1] &&
-           !strpbrk(email, " \r\t\n");
 }
 static void note(Session *c, Str msg) {
     if (!c->notes)
@@ -125,7 +93,7 @@ static Str create(Engine *e, J *d, Int t) {
               "Kiểm tra thông tin sản phẩm");
     }
     Str code = text(d, "code"), img = text(d, "img");
-    CHECK(strlen(code) <= 32 && valid_name(code, true), "Mã sản phẩm không hợp lệ");
+    CHECK(strlen(code) <= 32 && valid_product_code(code), "Mã sản phẩm không hợp lệ");
     char a[33], b[301];
     lower(a, code);
     Str key;
@@ -195,13 +163,13 @@ void seed(Engine *e, Int t, bool demo) {
     if (json_object_size(e->users))
         return;
     Str pass = getenv("AURA_ADMIN_PASS");
-    put(e->users, "admin", account(pass ? pass : "Admin123", "", ""));
+    put(e->users, "admin", make_account(pass ? pass : "Admin123", "", ""));
     if (!get(e->users, "admin"))
         abort();
     if (!demo)
         return;
-    put(e->users, "minh", account("Demo123", "", ""));
-    put(e->users, "lan", account("Demo123", "", ""));
+    put(e->users, "minh", make_account("Demo123", "", ""));
+    put(e->users, "lan", make_account("Demo123", "", ""));
     struct Sample {
         Str name, img, origin;
         int p, delay, rank;
@@ -313,56 +281,9 @@ bool tick(Engine *e, Int t) {
     }
     return changed;
 }
-static Str login(Engine *e, Session *c, J *d) {
-    Str name = text(d, "user"), pass = text(d, "pass");
-    char n[25];
-    CHECK(!*c->user && strlen(name) >= 3 && strlen(name) <= 24 && valid_name(name, false) &&
-              strlen(pass) >= 6 && strlen(pass) <= 100,
-          "Tên 3–24 ký tự a-z, số, _ và mật khẩu 6–100 byte");
-    lower(n, name);
-    J *u = get(e->users, n);
-    if (is(d, "op", "register")) {
-        Str phone = text(d, "phone"), mail = text(d, "email");
-        char email[255];
-        CHECK(strlen(mail) <= 254 && valid_email(mail) && strlen(phone) == 10 && *phone == '0' &&
-                  strspn(phone, "0123456789") == 10,
-              "Kiểm tra email và số điện thoại");
-        lower(email, mail);
-        CHECK(!u, "Tên đã được dùng");
-        Str k;
-        J *x;
-        json_object_foreach(e->users, k, x) CHECK(!is(x, "email", email) && !is(x, "phone", phone),
-                                                  "Email hoặc số điện thoại đã có tài khoản");
-        u = account(pass, email, phone);
-        CHECK(u, "Không tạo được tài khoản");
-        put(e->users, n, u);
-    } else {
-        Str hash = text(u, "hash");
-        size_t len = strlen(hash);
-        char actual[129];
-        CHECK((len == 64 || len == 128) && digest(pass, text(u, "salt"), actual, len / 2) &&
-                  !CRYPTO_memcmp(hash, actual, len),
-              "Sai tài khoản hoặc mật khẩu");
-    }
-    for (Session *s = e->sessions; s; s = s->next)
-        if (eq(s->user, n)) {
-            s->user[0] = s->view[0] = 0;
-            note(s, "Đã đăng xuất vì tài khoản đăng nhập ở cửa sổ khác");
-        }
-    strcpy(c->user, n);
-    if (*text(u, "room"))
-        snprintf(c->view, sizeof c->view, "%s", text(u, "room"));
-    return NULL;
-}
 Str command(Engine *e, Session *c, J *d, Int t) {
     Str op = text(d, "op"), id = text(d, "id"), n = c->user;
     J *u = get(e->users, n);
-    if (eq(op, "login") || eq(op, "register"))
-        return login(e, c, d);
-    if (eq(op, "logout")) {
-        c->user[0] = c->view[0] = 0;
-        return NULL;
-    }
     if (eq(op, "leave")) {
         if (u && is(u, "room", c->view))
             setstr(u, "room", "");
