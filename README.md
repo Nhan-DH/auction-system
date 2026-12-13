@@ -62,6 +62,22 @@ Server nhận lần lượt cổng, đường dẫn SQLite, địa chỉ lắng 
 - Bản Web cũ dùng JSON. Chạy `./aura_import aura.json migrated.db` rồi `./aura_server 5050 migrated.db`. Tệp đích phải chưa tồn tại. Có thể truyền thêm đối số thứ ba cho aura_import là thư mục ảnh riêng, ví dụ 7.jpg theo ID phiên, tối đa 384.000 byte. Ảnh URL không có bản cục bộ sẽ dùng ảnh mẫu. Các mốc thời gian đã qua được xử lý khi khôi phục.
 - Biến AURA_EMPTY=1 bỏ tài khoản và phiên mẫu khi tạo tệp mới. AURA_ADMIN_PASS thay mật khẩu admin mặc định khi khởi tạo.
 
+## Đăng ký và đăng nhập
+
+Client kiểm tra đầu vào trước khi gửi. Server kiểm tra lại từng yêu cầu TCP, kể cả khi người dùng tự viết client khác.
+
+| Trường | Quy tắc |
+|---|---|
+| Tên đăng nhập | 3–24 ký tự, gồm chữ cái tiếng Anh, số và dấu gạch dưới. Không phân biệt chữ hoa và chữ thường. |
+| Mật khẩu mới | 6–100 ký tự Unicode, không được chỉ chứa khoảng trắng. Phân biệt hoa và thường, giữ nguyên khoảng trắng hai đầu. |
+| Xác nhận mật khẩu | Phải trùng với mật khẩu mới. Client đối chiếu tại chỗ, chỉ gửi một bản mật khẩu. |
+| Email | Địa chỉ ASCII dạng `ten+nhom@example.com`, tối đa 254 ký tự. Không phân biệt hoa và thường. |
+| Điện thoại | 10 chữ số, bắt đầu bằng 0. |
+
+Tên, email và điện thoại được bỏ khoảng trắng ở hai đầu. Mỗi trường này chỉ được gắn với một tài khoản. Ứng dụng kiểm tra định dạng, không xác minh quyền sở hữu email hay số điện thoại qua OTP.
+
+Đăng ký thành công sẽ tự đăng nhập. Nếu sai, cửa sổ giữ dữ liệu để sửa. Khi đăng nhập, server vẫn chấp nhận mật khẩu cũ đã lưu theo quy tắc đếm byte của phiên bản trước. Sai mật khẩu và tên tài khoản không tồn tại có cùng thông báo. Chỉ sau khi xác thực thành công, server mới đăng xuất phiên cũ.
+
 ## Kiểm thử
 
 Chạy lần lượt các lệnh ở thư mục gốc. Hai kiểm thử tích hợp dùng tệp DB tạm. Cần cổng 15521 trống, có thể thay bằng AURA_TEST_PORT.
@@ -72,16 +88,34 @@ make test-network
 make test-desktop
 ```
 
+- tests/auth.c kiểm tra định dạng, chuẩn hóa, trùng thông tin, mật khẩu Unicode, tài khoản cũ và quyền giữ phiên khi đăng nhập sai.
 - tests/engine.c kiểm tra quyền, giá, hoàn tác, mua ngay, phạt, cọc, giới hạn gia hạn, bảo mật dữ liệu hiển thị và ghi SQLite.
 - tests/tcp.c dùng socket thật để gửi khung chia nhỏ, gộp lệnh, đặt cùng giá và kiểm tra thay thế phiên.
-- tests/desktop.c thao tác trên GTK, từ đăng nhập đến nhận giải. Cần màn hình đồ họa. Có thể dùng `xvfb-run -a make test-desktop` nếu đã cài Xvfb.
+- tests/desktop.c kiểm tra lỗi ngay trên form GTK, sửa dữ liệu rồi đăng ký, đăng nhập, đặt giá và nhận giải. Cần màn hình đồ họa. Có thể dùng `xvfb-run -a make test-desktop` nếu đã cài Xvfb.
 
 ![Phòng đấu giá](docs/room.png)
 
-## Tệp chính và giới hạn
+## Cấu trúc mã nguồn
 
-- src/client.c dựng giao diện, gọi connect, nhận bản tin và cập nhật thời gian. src/server.c lắng nghe TCP và xử lý nhiều kết nối với poll. src/net.c chứa mã đóng khung, gửi nhận dùng chung.
-- src/auction.c quản lý tài khoản, đấu giá và thời hạn. src/storage.c xử lý giao dịch SQLite. src/import.c chuyển bản xuất JSON cũ. Xem [tài liệu mạng](docs/NETWORK.md) để đối chiếu các bài giảng.
+| Vị trí | Trách nhiệm |
+|---|---|
+| [common/network.c](common/network.c) | Socket không chặn, đóng khung, đệm đọc và ghi dùng chung. |
+| [common/protocol.c](common/protocol.c) | Tạo thông điệp, mã hóa và giải mã JSON. |
+| [common/validation.c](common/validation.c) | Chuẩn hóa và kiểm tra dữ liệu tài khoản ở cả hai đầu. |
+| [client/client_network.c](client/client_network.c) | Kết nối, poll, ping, theo dõi mất kết nối và thử lại. |
+| [client/client_handler.c](client/client_handler.c) | Chuyển thao tác thành yêu cầu và phân loại phản hồi để báo cho giao diện. |
+| [client/client_state.c](client/client_state.c) | Giữ trạng thái mới nhất, người dùng, phòng và đồng hồ đồng bộ với server. |
+| [client/ui/](client/ui/) | Cửa sổ GTK, đăng nhập, sảnh chờ, phòng đấu giá, hồ sơ, quản trị và các thành phần dùng chung. |
+| [server/server.c](server/server.c) | Lắng nghe, quản lý kết nối đồng thời và phát trạng thái theo từng phiên đăng nhập. |
+| [server/handler.c](server/handler.c) | Phân luồng yêu cầu đến xác thực, nghiệp vụ hoặc dịch vụ ảnh và đồng hồ. |
+| [server/auth.c](server/auth.c) | Tạo tài khoản, kiểm tra tính duy nhất, băm mật khẩu và quản lý đăng nhập. |
+| [server/auction.c](server/auction.c) | Luật đấu giá, cọc, lịch mở, giới hạn thời gian và phân quyền. |
+| [server/database.c](server/database.c) | Đọc và ghi SQLite. Công cụ [import.c](server/import.c) chuyển dữ liệu JSON cũ. |
+
+Xem [tài liệu mạng](docs/NETWORK.md) để theo dõi đường đi của từng bản tin và đối chiếu với bài giảng.
+
+## Quy ước và giới hạn
+
 - Theo mục 4 đặc tả, từ chối hoặc quá hạn nhận giải sẽ khóa quyền đấu giá 24 giờ. Theo mục 2, khi đủ hai vi phạm mới xét trừ điểm theo hạng và đặt lại số vi phạm.
 - Môi trường lớp học và LAN tin cậy. TCP chưa có TLS, không dùng mật khẩu thật. Dữ liệu đăng nhập được băm bằng scrypt với salt ngẫu nhiên. Chưa có hộp thư ngoại tuyến, giới hạn tần suất đăng nhập hoặc đo tải lớn. Việc băm mật khẩu và ghi SQLite chạy đồng bộ trên máy chủ.
 - Biểu tượng Lucide đi kèm LICENSE-icons. Ảnh từ Unsplash dùng minh họa cho dữ liệu mô phỏng.

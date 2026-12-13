@@ -1,4 +1,4 @@
-#include "storage.h"
+#include "database.h"
 static void verify(sqlite3 *db, int rc) {
     if (rc != SQLITE_OK && rc != SQLITE_DONE) {
         fprintf(stderr, "SQLite: %s\n", sqlite3_errmsg(db));
