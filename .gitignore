@@ -23,3 +23,5 @@ data/
 logs/
 .DS_Store
 *.dSYM/
+/Slide/
+/Mã nguồn HW từng người/
