@@ -1,46 +1,47 @@
-CC ?= gcc
-CFLAGS ?= -O2 -g
-CFLAGS += -std=c17 -Wall -Wextra
-CPPFLAGS += -Icommon -Iserver -Iclient
-GTK_CFLAGS ?= $(shell pkg-config --cflags gtk+-3.0)
-GTK_LIBS ?= $(shell pkg-config --libs gtk+-3.0) -lm
-JSON_LIBS ?= -ljansson
-DB_LIBS ?= -lsqlite3 -lcrypto
-ifeq ($(OS),Windows_NT)
-SOCKET_LIBS = -lws2_32
-EXE = .exe
-CPPFLAGS += -D_WIN32_WINNT=0x0601
+CC          = gcc
+CFLAGS      = -Wall -Wextra -Werror -O2 -D_DEFAULT_SOURCE $(EXTRA_CFLAGS)
+SERVER_LIBS = -lcrypto -lsqlite3
+CLIENT_LIBS =
+TEST_LIBS   = -lcrypto -lsqlite3
+
+UNAME_S := $(shell uname -s)
+ifeq ($(UNAME_S),Darwin)
+  OSSL := $(shell for d in /opt/homebrew/opt/openssl@3 /usr/local/opt/openssl@3 /opt/homebrew/opt/openssl /usr/local/opt/openssl; do \
+                    if [ -f "$$d/include/openssl/evp.h" ]; then echo "$$d"; break; fi; \
+                  done)
+  ifneq ($(OSSL),)
+    CFLAGS  += -I$(OSSL)/include
+    LDFLAGS += -L$(OSSL)/lib
+  endif
 endif
 
-PROTOCOL = common/protocol.c common/validation.c
-NETWORK = common/network.c $(PROTOCOL)
-CORE = server/auction.c server/auth.c server/database.c
-SERVER = server/server.c server/handler.c $(CORE) $(NETWORK)
-CLIENT = client/client_handler.c client/client_network.c client/client_state.c $(wildcard client/ui/*.c) $(NETWORK)
-HEADERS = $(wildcard common/*.h server/*.h client/*.h client/ui/*.h)
-.PHONY: all test test-network test-desktop clean
-all: aura_server$(EXE) aura_client$(EXE) aura_import$(EXE)
+COMMON_HDR  = src/common.h src/logger.h
+SERVER_HDR  = $(COMMON_HDR) src/server.h src/db.h
 
-aura_server$(EXE): server/main.c $(SERVER) $(HEADERS)
-	$(CC) $(CPPFLAGS) $(CFLAGS) $(filter %.c,$^) -o $@ $(JSON_LIBS) $(DB_LIBS) $(SOCKET_LIBS)
-aura_client$(EXE): client/main.c $(CLIENT) $(HEADERS)
-	$(CC) $(CPPFLAGS) $(CFLAGS) $(GTK_CFLAGS) $(filter %.c,$^) -o $@ $(GTK_LIBS) $(JSON_LIBS) $(SOCKET_LIBS)
-aura_import$(EXE): server/import.c $(CORE) common/validation.c $(HEADERS)
-	$(CC) $(CPPFLAGS) $(CFLAGS) $(filter %.c,$^) -o $@ $(JSON_LIBS) $(DB_LIBS)
-test_engine$(EXE): tests/engine.c $(CORE) common/validation.c $(HEADERS)
-	$(CC) $(CPPFLAGS) $(CFLAGS) $(filter %.c,$^) -o $@ $(JSON_LIBS) $(DB_LIBS)
-test_auth$(EXE): tests/auth.c server/handler.c $(CORE) $(PROTOCOL) $(HEADERS)
-	$(CC) $(CPPFLAGS) $(CFLAGS) $(filter %.c,$^) -o $@ $(JSON_LIBS) $(DB_LIBS)
-test_gui$(EXE): tests/desktop.c $(CLIENT) $(HEADERS)
-	$(CC) $(CPPFLAGS) $(CFLAGS) $(GTK_CFLAGS) $(filter %.c,$^) -o $@ $(GTK_LIBS) $(JSON_LIBS) $(SOCKET_LIBS)
-test_tcp$(EXE): tests/tcp.c $(NETWORK) $(HEADERS)
-	$(CC) $(CPPFLAGS) $(CFLAGS) $(filter %.c,$^) -o $@ $(JSON_LIBS) $(SOCKET_LIBS)
-test: all test_engine$(EXE) test_auth$(EXE)
-	./test_engine$(EXE)
-	./test_auth$(EXE)
-test-network: aura_server$(EXE) test_tcp$(EXE)
-	sh tests/run.sh test_tcp
-test-desktop: all test_gui$(EXE)
-	sh tests/run.sh test_gui
+SERVER_SRC  = src/server_main.c src/net.c src/logger.c src/state.c \
+              src/db.c src/auth.c src/lobby.c src/auction.c
+CLIENT_SRC  = src/client.c src/net.c src/logger.c
+TEST_DB_SRC = tests/test_db.c src/net.c src/logger.c src/state.c src/db.c
+
+all: auction_server auction_client
+
+demo:
+	$(MAKE) clean && $(MAKE) all EXTRA_CFLAGS="-DDEMO_MODE"
+
+auction_server: $(SERVER_SRC) $(SERVER_HDR)
+	$(CC) $(CFLAGS) -o $@ $(SERVER_SRC) $(LDFLAGS) $(SERVER_LIBS)
+
+auction_client: $(CLIENT_SRC) $(COMMON_HDR)
+	$(CC) $(CFLAGS) -o $@ $(CLIENT_SRC) $(CLIENT_LIBS)
+
+test-db: $(TEST_DB_SRC) $(SERVER_HDR)
+	$(CC) $(CFLAGS) -Isrc -DDEMO_MODE -o test_db $(TEST_DB_SRC) $(LDFLAGS) $(TEST_LIBS)
+	./test_db
+
+asan:
+	$(MAKE) clean && $(MAKE) all EXTRA_CFLAGS="-g -O1 -DDEMO_MODE -fsanitize=address,undefined"
+
 clean:
-	$(RM) aura_server$(EXE) aura_client$(EXE) aura_import$(EXE) test_engine$(EXE) test_auth$(EXE) test_gui$(EXE) test_tcp$(EXE)
+	rm -f auction_server auction_client test_db test_db_asan
+
+.PHONY: all demo test-db asan clean
