@@ -16,7 +16,6 @@
 | `HW4/server.c` | `stop_server` (`sigaction` + `volatile sig_atomic_t`) | `src/server_main.c` |
 | `HW5/server.c`, `protocol.c` | `stop_server`, `find_account`, `SessionState`, `parse_port`, `is_alphanumeric_string` *(bỏ `SHA256()` deprecated)* | `src/server_main.c`, `src/auth.c` |
 | `HW6/code/common.c` | `send_all` (`MSG_NOSIGNAL`+`EINTR`), `send_line`, `valid_port`, `valid_alnum`, `EVP_DigestInit_ex` | Đã đưa vào `src/net.c` & `src/state.c`; dùng `valid_alnum` cho username |
-| `HW10/.../server.c` | `poll()` + thu gọn `nfds` | *(Chỉ dự phòng nếu tương lai cần > `FD_SETSIZE = 1024`)* |
 | `HW11/server.c` | `select()`, `nonblock` (`ioctl FIONBIO`), `SO_REUSEADDR`, `SIGPIPE`, `listen(..., 256)`, check `FD_SETSIZE`, `while(1) accept()`, `setvbuf`, log `[%s:%d] Client connected./disconnected.` | `src/server_main.c` |
 
 ---
