@@ -27,19 +27,15 @@ static const char *SCHEMA_SQL =
     "  lock_until_ms INTEGER NOT NULL DEFAULT 0,"
     "  created_at_ms INTEGER NOT NULL"
     ");"
-    "CREATE TABLE IF NOT EXISTS items ("
-    "  id            INTEGER PRIMARY KEY AUTOINCREMENT,"
-    "  code          TEXT    NOT NULL UNIQUE,"
-    "  name          TEXT    NOT NULL,"
-    "  image         TEXT    NOT NULL DEFAULT '',"
-    "  condition_txt TEXT    NOT NULL DEFAULT '',"
-    "  origin        TEXT    NOT NULL DEFAULT '',"
-    "  rules         TEXT    NOT NULL DEFAULT '',"
-    "  min_tier      INTEGER NOT NULL DEFAULT 0"
-    ");"
     "CREATE TABLE IF NOT EXISTS sessions ("
     "  id                  INTEGER PRIMARY KEY AUTOINCREMENT,"
-    "  item_id             INTEGER NOT NULL REFERENCES items(id),"
+    "  code                TEXT    NOT NULL,"
+    "  name                TEXT    NOT NULL,"
+    "  image               TEXT    NOT NULL DEFAULT '',"
+    "  condition_txt       TEXT    NOT NULL DEFAULT '',"
+    "  origin              TEXT    NOT NULL DEFAULT '',"
+    "  rules               TEXT    NOT NULL DEFAULT '',"
+    "  min_tier            INTEGER NOT NULL DEFAULT 0,"
     "  status              INTEGER NOT NULL,"
     "  result              INTEGER NOT NULL DEFAULT 0,"
     "  start_ms            INTEGER NOT NULL,"
@@ -51,9 +47,6 @@ static const char *SCHEMA_SQL =
     "  deposit_amount      INTEGER NOT NULL CHECK (deposit_amount >= 0),"
     "  price               INTEGER NOT NULL DEFAULT 0,"
     "  leader_id           INTEGER NOT NULL DEFAULT -1,"
-    "  prev_price          INTEGER NOT NULL DEFAULT 0,"
-    "  prev_leader_id      INTEGER NOT NULL DEFAULT -1,"
-    "  bid_time_ms         INTEGER NOT NULL DEFAULT 0,"
     "  extensions          INTEGER NOT NULL DEFAULT 0,"
     "  winner_id           INTEGER NOT NULL DEFAULT -1,"
     "  confirm_deadline_ms INTEGER NOT NULL DEFAULT 0,"
@@ -61,13 +54,11 @@ static const char *SCHEMA_SQL =
     "  warned              INTEGER NOT NULL DEFAULT 0"
     ");"
     "CREATE INDEX IF NOT EXISTS idx_sessions_status ON sessions(status);"
-    "CREATE INDEX IF NOT EXISTS idx_sessions_item   ON sessions(item_id);"
+    "CREATE INDEX IF NOT EXISTS idx_sessions_code   ON sessions(code);"
     "CREATE TABLE IF NOT EXISTS participants ("
     "  session_id     INTEGER NOT NULL REFERENCES sessions(id),"
     "  user_id        INTEGER NOT NULL REFERENCES users(id),"
-    "  registered     INTEGER NOT NULL DEFAULT 0,"
     "  deposit_status INTEGER NOT NULL DEFAULT 0,"
-    "  undo_used      INTEGER NOT NULL DEFAULT 0,"
     "  PRIMARY KEY (session_id, user_id)"
     ");"
     "CREATE INDEX IF NOT EXISTS idx_parts_user ON participants(user_id);"
@@ -176,75 +167,30 @@ fail:
     return -1;
 }
 
-int db_save_item(Item *it) {
-    if (!g_db || !it) return -1;
-    sqlite3_stmt *st = NULL;
-    int rc;
-
-    if (it->id == 0) {
-        const char *sql =
-            "INSERT INTO items(code,name,image,condition_txt,origin,rules,min_tier)"
-            " VALUES(?,?,?,?,?,?,?);";
-        rc = sqlite3_prepare_v2(g_db, sql, -1, &st, NULL);
-        if (rc != SQLITE_OK) goto fail;
-        sqlite3_bind_text(st, 1, it->code, -1, SQLITE_TRANSIENT);
-        sqlite3_bind_text(st, 2, it->name, -1, SQLITE_TRANSIENT);
-        sqlite3_bind_text(st, 3, it->image, -1, SQLITE_TRANSIENT);
-        sqlite3_bind_text(st, 4, it->condition, -1, SQLITE_TRANSIENT);
-        sqlite3_bind_text(st, 5, it->origin, -1, SQLITE_TRANSIENT);
-        sqlite3_bind_text(st, 6, it->rules, -1, SQLITE_TRANSIENT);
-        sqlite3_bind_int(st, 7, (int)it->min_tier);
-        rc = sqlite3_step(st);
-        if (rc != SQLITE_DONE) goto fail;
-        it->id = (int)sqlite3_last_insert_rowid(g_db);
-    } else {
-        const char *sql =
-            "UPDATE items SET code=?,name=?,image=?,condition_txt=?,origin=?,"
-            "rules=?,min_tier=? WHERE id=?;";
-        rc = sqlite3_prepare_v2(g_db, sql, -1, &st, NULL);
-        if (rc != SQLITE_OK) goto fail;
-        sqlite3_bind_text(st, 1, it->code, -1, SQLITE_TRANSIENT);
-        sqlite3_bind_text(st, 2, it->name, -1, SQLITE_TRANSIENT);
-        sqlite3_bind_text(st, 3, it->image, -1, SQLITE_TRANSIENT);
-        sqlite3_bind_text(st, 4, it->condition, -1, SQLITE_TRANSIENT);
-        sqlite3_bind_text(st, 5, it->origin, -1, SQLITE_TRANSIENT);
-        sqlite3_bind_text(st, 6, it->rules, -1, SQLITE_TRANSIENT);
-        sqlite3_bind_int(st, 7, (int)it->min_tier);
-        sqlite3_bind_int(st, 8, it->id);
-        rc = sqlite3_step(st);
-        if (rc != SQLITE_DONE) goto fail;
-    }
-
-    sqlite3_finalize(st);
-    return 0;
-
-fail:
-    log_msg("DB", "ERR: db_save_item(%s): %s", it->code, sqlite3_errmsg(g_db));
-    sqlite3_finalize(st);
-    return -1;
-}
-
 static void bind_session_fields(sqlite3_stmt *st, const Session *s) {
-    sqlite3_bind_int(st, 1, s->item_id);
-    sqlite3_bind_int(st, 2, (int)s->status);
-    sqlite3_bind_int(st, 3, (int)s->result);
-    sqlite3_bind_int64(st, 4, s->start_ms);
-    sqlite3_bind_int64(st, 5, s->end_ms);
-    sqlite3_bind_int64(st, 6, s->start_price);
-    sqlite3_bind_int64(st, 7, s->step);
-    sqlite3_bind_int64(st, 8, s->buy_price);
-    sqlite3_bind_int(st, 9, s->deposit_rate);
-    sqlite3_bind_int64(st, 10, s->deposit_amount);
-    sqlite3_bind_int64(st, 11, s->price);
-    sqlite3_bind_int(st, 12, s->leader_id);
-    sqlite3_bind_int64(st, 13, s->prev_price);
-    sqlite3_bind_int(st, 14, s->prev_leader_id);
-    sqlite3_bind_int64(st, 15, s->bid_time_ms);
-    sqlite3_bind_int(st, 16, s->extensions);
-    sqlite3_bind_int(st, 17, s->winner_id);
-    sqlite3_bind_int64(st, 18, s->confirm_deadline_ms);
-    sqlite3_bind_int(st, 19, s->reminded);
-    sqlite3_bind_int(st, 20, s->warned);
+    sqlite3_bind_text(st, 1, s->code, -1, SQLITE_TRANSIENT);
+    sqlite3_bind_text(st, 2, s->name, -1, SQLITE_TRANSIENT);
+    sqlite3_bind_text(st, 3, s->image, -1, SQLITE_TRANSIENT);
+    sqlite3_bind_text(st, 4, s->condition, -1, SQLITE_TRANSIENT);
+    sqlite3_bind_text(st, 5, s->origin, -1, SQLITE_TRANSIENT);
+    sqlite3_bind_text(st, 6, s->rules, -1, SQLITE_TRANSIENT);
+    sqlite3_bind_int(st, 7, (int)s->min_tier);
+    sqlite3_bind_int(st, 8, (int)s->status);
+    sqlite3_bind_int(st, 9, (int)s->result);
+    sqlite3_bind_int64(st, 10, s->start_ms);
+    sqlite3_bind_int64(st, 11, s->end_ms);
+    sqlite3_bind_int64(st, 12, s->start_price);
+    sqlite3_bind_int64(st, 13, s->step);
+    sqlite3_bind_int64(st, 14, s->buy_price);
+    sqlite3_bind_int(st, 15, s->deposit_rate);
+    sqlite3_bind_int64(st, 16, s->deposit_amount);
+    sqlite3_bind_int64(st, 17, s->price);
+    sqlite3_bind_int(st, 18, s->leader_id);
+    sqlite3_bind_int(st, 19, s->extensions);
+    sqlite3_bind_int(st, 20, s->winner_id);
+    sqlite3_bind_int64(st, 21, s->confirm_deadline_ms);
+    sqlite3_bind_int(st, 22, s->reminded);
+    sqlite3_bind_int(st, 23, s->warned);
 }
 
 int db_save_session(Session *s) {
@@ -254,11 +200,11 @@ int db_save_session(Session *s) {
 
     if (s->id == 0) {
         const char *sql =
-            "INSERT INTO sessions(item_id,status,result,start_ms,end_ms,"
-            "start_price,step,buy_price,deposit_rate,deposit_amount,price,"
-            "leader_id,prev_price,prev_leader_id,bid_time_ms,extensions,"
-            "winner_id,confirm_deadline_ms,reminded,warned)"
-            " VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?);";
+            "INSERT INTO sessions(code,name,image,condition_txt,origin,rules,"
+            "min_tier,status,result,start_ms,end_ms,start_price,step,buy_price,"
+            "deposit_rate,deposit_amount,price,leader_id,extensions,winner_id,"
+            "confirm_deadline_ms,reminded,warned)"
+            " VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?);";
         rc = sqlite3_prepare_v2(g_db, sql, -1, &st, NULL);
         if (rc != SQLITE_OK) goto fail;
         bind_session_fields(st, s);
@@ -267,15 +213,15 @@ int db_save_session(Session *s) {
         s->id = (int)sqlite3_last_insert_rowid(g_db);
     } else {
         const char *sql =
-            "UPDATE sessions SET item_id=?,status=?,result=?,start_ms=?,"
-            "end_ms=?,start_price=?,step=?,buy_price=?,deposit_rate=?,"
-            "deposit_amount=?,price=?,leader_id=?,prev_price=?,"
-            "prev_leader_id=?,bid_time_ms=?,extensions=?,winner_id=?,"
-            "confirm_deadline_ms=?,reminded=?,warned=? WHERE id=?;";
+            "UPDATE sessions SET code=?,name=?,image=?,condition_txt=?,origin=?,"
+            "rules=?,min_tier=?,status=?,result=?,start_ms=?,end_ms=?,"
+            "start_price=?,step=?,buy_price=?,deposit_rate=?,deposit_amount=?,"
+            "price=?,leader_id=?,extensions=?,winner_id=?,confirm_deadline_ms=?,"
+            "reminded=?,warned=? WHERE id=?;";
         rc = sqlite3_prepare_v2(g_db, sql, -1, &st, NULL);
         if (rc != SQLITE_OK) goto fail;
         bind_session_fields(st, s);
-        sqlite3_bind_int(st, 21, s->id);
+        sqlite3_bind_int(st, 24, s->id);
         rc = sqlite3_step(st);
         if (rc != SQLITE_DONE) goto fail;
     }
@@ -284,7 +230,8 @@ int db_save_session(Session *s) {
     return 0;
 
 fail:
-    log_msg("DB", "ERR: db_save_session(id=%d): %s", s->id, sqlite3_errmsg(g_db));
+    log_msg("DB", "ERR: db_save_session(id=%d code=%s): %s",
+            s->id, s->code, sqlite3_errmsg(g_db));
     sqlite3_finalize(st);
     return -1;
 }
@@ -292,16 +239,13 @@ fail:
 int db_save_part(const Part *p) {
     if (!g_db || !p) return -1;
     const char *sql =
-        "INSERT OR REPLACE INTO participants"
-        "(session_id,user_id,registered,deposit_status,undo_used)"
-        " VALUES(?,?,?,?,?);";
+        "INSERT OR REPLACE INTO participants(session_id,user_id,deposit_status)"
+        " VALUES(?,?,?);";
     sqlite3_stmt *st = NULL;
     if (sqlite3_prepare_v2(g_db, sql, -1, &st, NULL) != SQLITE_OK) goto fail;
     sqlite3_bind_int(st, 1, p->session_id);
     sqlite3_bind_int(st, 2, p->user_id);
-    sqlite3_bind_int(st, 3, p->registered);
-    sqlite3_bind_int(st, 4, (int)p->deposit_status);
-    sqlite3_bind_int(st, 5, p->undo_used);
+    sqlite3_bind_int(st, 3, (int)p->deposit_status);
     if (sqlite3_step(st) != SQLITE_DONE) goto fail;
     sqlite3_finalize(st);
     return 0;
@@ -383,7 +327,7 @@ int db_send_logs(int sid, int fd) {
 static int load_all_tables(void) {
     sqlite3_stmt *st = NULL;
 
-    g_user_count = g_item_count = g_session_count = g_part_count = 0;
+    g_user_count = g_session_count = g_part_count = 0;
 
     if (sqlite3_prepare_v2(g_db,
             "SELECT id,username,pass_hash,phone,email,role,points,violations,"
@@ -407,27 +351,9 @@ static int load_all_tables(void) {
     sqlite3_finalize(st);
 
     if (sqlite3_prepare_v2(g_db,
-            "SELECT id,code,name,image,condition_txt,origin,rules,min_tier"
-            " FROM items ORDER BY id ASC;", -1, &st, NULL) != SQLITE_OK)
-        return -1;
-    while (sqlite3_step(st) == SQLITE_ROW && g_item_count < MAX_ITEMS) {
-        Item *it = &g_items[g_item_count++];
-        memset(it, 0, sizeof(*it));
-        it->id = sqlite3_column_int(st, 0);
-        copy_col(st, 1, it->code, sizeof(it->code));
-        copy_col(st, 2, it->name, sizeof(it->name));
-        copy_col(st, 3, it->image, sizeof(it->image));
-        copy_col(st, 4, it->condition, sizeof(it->condition));
-        copy_col(st, 5, it->origin, sizeof(it->origin));
-        copy_col(st, 6, it->rules, sizeof(it->rules));
-        it->min_tier = (Tier)sqlite3_column_int(st, 7);
-    }
-    sqlite3_finalize(st);
-
-    if (sqlite3_prepare_v2(g_db,
-            "SELECT id,item_id,status,result,start_ms,end_ms,start_price,step,"
-            "buy_price,deposit_rate,deposit_amount,price,leader_id,prev_price,"
-            "prev_leader_id,bid_time_ms,extensions,winner_id,"
+            "SELECT id,code,name,image,condition_txt,origin,rules,min_tier,"
+            "status,result,start_ms,end_ms,start_price,step,buy_price,"
+            "deposit_rate,deposit_amount,price,leader_id,extensions,winner_id,"
             "confirm_deadline_ms,reminded,warned FROM sessions ORDER BY id ASC;",
             -1, &st, NULL) != SQLITE_OK)
         return -1;
@@ -435,40 +361,41 @@ static int load_all_tables(void) {
         Session *s = &g_sessions[g_session_count++];
         memset(s, 0, sizeof(*s));
         s->id = sqlite3_column_int(st, 0);
-        s->item_id = sqlite3_column_int(st, 1);
-        s->status = (SessionStatus)sqlite3_column_int(st, 2);
-        s->result = (SessionResult)sqlite3_column_int(st, 3);
-        s->start_ms = sqlite3_column_int64(st, 4);
-        s->end_ms = sqlite3_column_int64(st, 5);
-        s->start_price = sqlite3_column_int64(st, 6);
-        s->step = sqlite3_column_int64(st, 7);
-        s->buy_price = sqlite3_column_int64(st, 8);
-        s->deposit_rate = sqlite3_column_int(st, 9);
-        s->deposit_amount = sqlite3_column_int64(st, 10);
-        s->price = sqlite3_column_int64(st, 11);
-        s->leader_id = sqlite3_column_int(st, 12);
-        s->prev_price = sqlite3_column_int64(st, 13);
-        s->prev_leader_id = sqlite3_column_int(st, 14);
-        s->bid_time_ms = sqlite3_column_int64(st, 15);
-        s->extensions = sqlite3_column_int(st, 16);
-        s->winner_id = sqlite3_column_int(st, 17);
-        s->confirm_deadline_ms = sqlite3_column_int64(st, 18);
-        s->reminded = sqlite3_column_int(st, 19);
-        s->warned = sqlite3_column_int(st, 20);
+        copy_col(st, 1, s->code, sizeof(s->code));
+        copy_col(st, 2, s->name, sizeof(s->name));
+        copy_col(st, 3, s->image, sizeof(s->image));
+        copy_col(st, 4, s->condition, sizeof(s->condition));
+        copy_col(st, 5, s->origin, sizeof(s->origin));
+        copy_col(st, 6, s->rules, sizeof(s->rules));
+        s->min_tier = (Tier)sqlite3_column_int(st, 7);
+        s->status = (SessionStatus)sqlite3_column_int(st, 8);
+        s->result = (SessionResult)sqlite3_column_int(st, 9);
+        s->start_ms = sqlite3_column_int64(st, 10);
+        s->end_ms = sqlite3_column_int64(st, 11);
+        s->start_price = sqlite3_column_int64(st, 12);
+        s->step = sqlite3_column_int64(st, 13);
+        s->buy_price = sqlite3_column_int64(st, 14);
+        s->deposit_rate = sqlite3_column_int(st, 15);
+        s->deposit_amount = sqlite3_column_int64(st, 16);
+        s->price = sqlite3_column_int64(st, 17);
+        s->leader_id = sqlite3_column_int(st, 18);
+        s->extensions = sqlite3_column_int(st, 19);
+        s->winner_id = sqlite3_column_int(st, 20);
+        s->confirm_deadline_ms = sqlite3_column_int64(st, 21);
+        s->reminded = sqlite3_column_int(st, 22);
+        s->warned = sqlite3_column_int(st, 23);
     }
     sqlite3_finalize(st);
 
     if (sqlite3_prepare_v2(g_db,
-            "SELECT session_id,user_id,registered,deposit_status,undo_used"
-            " FROM participants;", -1, &st, NULL) != SQLITE_OK)
+            "SELECT session_id,user_id,deposit_status FROM participants;",
+            -1, &st, NULL) != SQLITE_OK)
         return -1;
     while (sqlite3_step(st) == SQLITE_ROW && g_part_count < MAX_PARTS) {
         Part *p = &g_parts[g_part_count++];
         p->session_id = sqlite3_column_int(st, 0);
         p->user_id = sqlite3_column_int(st, 1);
-        p->registered = sqlite3_column_int(st, 2);
-        p->deposit_status = (DepositStatus)sqlite3_column_int(st, 3);
-        p->undo_used = sqlite3_column_int(st, 4);
+        p->deposit_status = (DepositStatus)sqlite3_column_int(st, 2);
     }
     sqlite3_finalize(st);
     return 0;
@@ -515,7 +442,6 @@ static int recover_interrupted(long long now_epoch_ms) {
 
         s->status = ST_ENDED;
         s->result = RES_INTERRUPTED;
-        s->bid_time_ms = 0;
         s->winner_id = -1;
         s->confirm_deadline_ms = 0;
         if (db_save_session(s) != 0) goto rollback;
@@ -580,8 +506,8 @@ int db_init(const char *path, long long now_epoch_ms) {
         return -1;
     }
 
-    log_msg("DB", "loaded path=%s users=%d items=%d sessions=%d parts=%d interrupted=%d",
-            path, g_user_count, g_item_count, g_session_count, g_part_count, interrupted);
+    log_msg("DB", "loaded path=%s users=%d sessions=%d parts=%d interrupted=%d",
+            path, g_user_count, g_session_count, g_part_count, interrupted);
     return 0;
 }
 

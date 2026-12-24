@@ -71,7 +71,9 @@ int main(int argc, char **argv) {
      * 1. Parse <port> [db_path] [-v] (check port 1..65535).
      * 2. Tao listening socket INADDR_ANY, SO_REUSEADDR, ioctl(FIONBIO), listen(LISTEN_BACKLOG).
      * 3. Vong lap select() timeout SELECT_TIMEOUT_US (200ms):
-     *    - tick_lobby(now_epoch); tick_auction(now_epoch, now_mono);
+     *    - tick_idle(now_mono);       // ngat client im lang > IDLE_TIMEOUT_MS (30s)
+     *    - tick_lobby(now_epoch);     // nhac 5p/30s + mo phien dung gio
+     *    - tick_auction(now_epoch);   // canh bao 15s + dong phien + qua han xac nhan
      *    - on_readable() dung memchr() + memmove(), chan > 4095B, kiem tra c->fd < 0 sau moi lenh.
      *    - accept_client() sau cung: kiem tra FD_SETSIZE & MAX_CLIENTS, TAT FIONBIO tren conn_fd,
      *      dat SO_SNDTIMEO = SEND_TIMEOUT_MS va TCP_NODELAY.

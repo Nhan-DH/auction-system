@@ -6,8 +6,6 @@
 /* Trang thai RAM toan cuc (dinh nghia trong src/state.c) */
 extern User    g_users[MAX_USERS];
 extern int     g_user_count;
-extern Item    g_items[MAX_ITEMS];
-extern int     g_item_count;
 extern Session g_sessions[MAX_SESSIONS];
 extern int     g_session_count;
 extern Part    g_parts[MAX_PARTS];
@@ -20,8 +18,7 @@ extern int     g_active_clients;
 /* Helper tra cuu RAM (src/state.c) — KHONG bao gio index truc tiep bang SQLite id */
 User    *find_user(int id);
 User    *find_user_by_name(const char *username);
-Item    *find_item(int id);
-Item    *find_item_by_code(const char *code);
+int      code_in_use(const char *code);
 Session *find_session(int id);
 Part    *find_part(int session_id, int user_id);
 Part    *get_or_create_part(int session_id, int user_id);
@@ -54,6 +51,6 @@ int  broadcast_room(int session_id, int except_user_id, const char *line);
 void send_room_state(int session_id, int target_fd, long long now_epoch);
 void send_win_notice(const Session *s, int target_fd, long long now_epoch);
 int  handle_auction_cmd(Conn *c, const char *cmd, char *args, long long now_epoch);
-void tick_auction(long long now_epoch, long long now_mono);
+void tick_auction(long long now_epoch);
 
 #endif

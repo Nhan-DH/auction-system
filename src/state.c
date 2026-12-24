@@ -1,3 +1,4 @@
+/* Chu file: Do Hong Nhan (20235797) — kho RAM dung chung cho ca nhom */
 #include "server.h"
 
 #include <openssl/crypto.h>
@@ -9,8 +10,6 @@
 /* Kho RAM dung chung (Write-Through voi SQLite 3) */
 User    g_users[MAX_USERS];
 int     g_user_count = 0;
-Item    g_items[MAX_ITEMS];
-int     g_item_count = 0;
 Session g_sessions[MAX_SESSIONS];
 int     g_session_count = 0;
 Part    g_parts[MAX_PARTS];
@@ -32,20 +31,19 @@ User *find_user_by_name(const char *username) {
     return NULL;
 }
 
-Item *find_item(int id) {
-    if (id <= 0) return NULL;
-    for (int i = 0; i < g_item_count; i++) {
-        if (g_items[i].id == id) return &g_items[i];
+/* Tra 1 neu ma SP dang gan voi phien sap mo/dang chay/cho xac nhan hoac da ban */
+int code_in_use(const char *code) {
+    if (!code || code[0] == '\0') return 0;
+    for (int i = 0; i < g_session_count; i++) {
+        const Session *s = &g_sessions[i];
+        if (strcmp(s->code, code) != 0) continue;
+        if (s->status == ST_UPCOMING || s->status == ST_ACTIVE ||
+            s->status == ST_PENDING  ||
+            (s->status == ST_ENDED && s->result == RES_WON)) {
+            return 1;
+        }
     }
-    return NULL;
-}
-
-Item *find_item_by_code(const char *code) {
-    if (!code || code[0] == '\0') return NULL;
-    for (int i = 0; i < g_item_count; i++) {
-        if (strcmp(g_items[i].code, code) == 0) return &g_items[i];
-    }
-    return NULL;
+    return 0;
 }
 
 Session *find_session(int id) {
@@ -71,12 +69,9 @@ Part *get_or_create_part(int session_id, int user_id) {
     if (g_part_count >= MAX_PARTS) return NULL;
 
     p = &g_parts[g_part_count++];
-    memset(p, 0, sizeof(*p));
     p->session_id = session_id;
     p->user_id = user_id;
-    p->registered = 0;
     p->deposit_status = DEP_NONE;
-    p->undo_used = 0;
     return p;
 }
 
