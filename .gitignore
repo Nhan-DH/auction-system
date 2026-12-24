@@ -15,3 +15,13 @@
 /linux-x86_64/
 .env
 /test_auth
+/auction_server
+/auction_client
+/test_db
+/test_db_asan
+data/
+logs/
+.DS_Store
+*.dSYM/
+/Slide/
+/Mã nguồn HW từng người/
