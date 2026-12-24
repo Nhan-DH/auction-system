@@ -68,6 +68,18 @@
   * Nếu `FD_ISSET(listenfd, &rfds)` → gọi `accept_client(now_mono)` **sau cùng**.
 * Khi thoát vòng lặp: gọi `disconnect_conn(&g_conns[i], "server_shutdown")` cho mọi slot đang mở, `close(listenfd)`, `db_close()`, `log_close()`.
 
+### 2.3b. Giới hạn hệ thống (số người dùng được phép)
+| Giới hạn | Giá trị | Cơ chế |
+| --- | --- | --- |
+| Kết nối TCP đồng thời | `MAX_CLIENTS = 1000` | Vượt → gửi `ERR\tCONNECT\t503\tServer da day` rồi đóng |
+| Giới hạn `select()` | `fd < FD_SETSIZE` (1024 trên Linux) | `fd` vượt → `503` như trên |
+| Số tài khoản | `MAX_USERS = 512` | `REGISTER` vượt → `ERR\tREGISTER\t500` |
+| Phiên / tài khoản | 1 | `LOGIN` mới → phiên cũ nhận `EVT\tKICKED` và bị ngắt |
+| Độ dài 1 dòng | 4095 byte | Vượt → log `line overflow`, ngắt kết nối |
+| Idle | `IDLE_TIMEOUT_MS = 30s` | Liêm xử lý trong `tick_auction()` |
+
+Các giới hạn được in ra lúc khởi động: `[BOOT] limits max_clients=1000 fd_setsize=1024 max_users=512 session_per_user=1`.
+
 ### 2.4. Ghép dòng `on_readable(Conn *c, long long now_epoch, long long now_mono)`
 * Đọc `recv(c->fd, c->in + c->in_len, (size_t)(IN_BUF_SIZE - c->in_len), 0)`:
   * `n == 0` → `disconnect_conn(c, "eof"); return;`
@@ -99,6 +111,9 @@
 | `LOGIN` | `LOGIN\t<user>\t<pass>` | • Phải chưa đăng nhập (`c->user_id < 0`) → `409`<br>• Đủ 2 tham số → `400`<br>• `User *u = find_user_by_name(user)` & `verify_password(pass, u->pass_hash)` — sai trả `401` & log `pass=*** fail`<br>• **Đá phiên cũ (1 phiên duy nhất):** nếu `u->conn_idx >= 0 && g_conns[u->conn_idx].fd >= 0`: gửi `EVT\tKICKED\tTai khoan dang nhap tu thiet bi khac`, rồi gọi `disconnect_conn(&g_conns[u->conn_idx], "kicked")`<br>• Gán `c->user_id = u->id`, `u->conn_idx = (int)(c - g_conns)`<br>• Tính `tier = (int)tier_from_points(u->points)`<br>• Trả `OK\tLOGIN\t<user_id>\t<role>\t<tier>\t<points>\t<violations>\t<lock_until_ms>\t<room_id>`<br>• Nếu `u->room_id > 0`: kiểm tra `Session *rs = find_session(u->room_id)`. Nếu `rs && rs->status == ST_ACTIVE` → gọi `send_room_state(rs->id, c->fd, now_epoch)`; ngược lại đặt `u->room_id = -1`<br>• Với mọi phiên `ST_PENDING` có `winner_id == u->id` → gọi `send_win_notice(&g_sessions[i], c->fd, now_epoch)`<br>• Log `[AUTH] [%s:%d] LOGIN user=%s pass=*** ok (kicked=%d)` | `400`, `401`, `409` |
 | `LOGOUT` | `LOGOUT` | • Phải đã đăng nhập → `403`<br>• Đặt `u->room_id = -1`, `u->conn_idx = -1`, `c->user_id = -1` *(giữ nguyên giá dẫn đầu nếu có)*<br>• Trả `OK\tLOGOUT` + log `[AUTH]` | `403` |
 | `USERS` | `USERS` | • Phải đăng nhập & `u->role == ROLE_ADMIN` → `403`<br>• Duyệt `g_users[0..g_user_count-1]`, gửi từng dòng:<br>`ITEM\tUSERS\t<uid>\t<username>\t<role>\t<tier>\t<points>\t<violations>\t<lock_until_ms>\t<online>`<br>• Kết thúc `OK\tUSERS\t<count>` | `403` |
+| `PROFILE` | `PROFILE` | • Phải đăng nhập → `403`; có tham số thừa → `400`<br>• Trả `OK\tPROFILE\t<uid>\t<username>\t<phone>\t<email>\t<role>\t<tier>\t<points>\t<violations>\t<lock_until_ms>` | `400`, `403` |
+| `UPDATE` | `UPDATE\t<phone>\t<email>` | • Phải đăng nhập → `403`; đủ 2 tham số, đúng định dạng → `400`<br>• Trùng phone/email với tài khoản **khác** → `409`<br>• `db_save_user()`; lỗi DB thì khôi phục RAM và trả `500`<br>• Trả `OK\tUPDATE` + log `[AUTH]` | `400`, `403`, `409`, `500` |
+| `PASSWD` | `PASSWD\t<old>\t<new>` | • Phải đăng nhập → `403`; đủ 2 tham số → `400`<br>• `verify_password(old)` sai → `401`; `new` < 6 ký tự → `400`<br>• `hash_password(new)` (salt mới) + `db_save_user()`; lỗi thì giữ hash cũ, trả `500`<br>• Trả `OK\tPASSWD` + log `pass=***` | `400`, `401`, `403`, `500` |
 
 > **Lưu ý kiểm tra `room_id`:** trong `OK LOGIN`, trả đúng `u->room_id` **trước khi** reset nếu phiên đã kết thúc thì nên kiểm tra phiên `ST_ACTIVE` trước khi gửi `OK LOGIN` để GUI không gửi `JOIN` thừa vào phiên đã đóng!
 

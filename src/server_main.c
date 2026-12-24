@@ -184,10 +184,12 @@ static void accept_client(int listenfd, long long now_mono) {
         }
         int port = (int)ntohs(cli_addr.sin_port);
 
-        /* Bảo vệ FD_SETSIZE của select() và giới hạn MAX_CLIENTS */
+        /* Bảo vệ FD_SETSIZE của select() và giới hạn MAX_CLIENTS:
+         * báo cho client biết server đã đầy (503) rồi mới đóng kết nối */
         if (cfd >= FD_SETSIZE || g_active_clients >= MAX_CLIENTS) {
             log_msg("NET", "[%s:%d] ERR: tu choi ket noi (fd=%d active=%d)",
                     ip, port, cfd, g_active_clients);
+            reply_err(cfd, "CONNECT", 503, "Server da day");
             close(cfd);
             continue;
         }
@@ -203,6 +205,7 @@ static void accept_client(int listenfd, long long now_mono) {
         if (slot < 0) {
             log_msg("NET", "[%s:%d] ERR: tu choi ket noi (fd=%d active=%d)",
                     ip, port, cfd, g_active_clients);
+            reply_err(cfd, "CONNECT", 503, "Server da day");
             close(cfd);
             continue;
         }
@@ -346,6 +349,9 @@ int main(int argc, char **argv) {
 #endif
     log_msg("BOOT", "server 0.0.0.0:%d lan=%s mode=%s db=%s log=%s",
             port, lan_ips, mode, db_path, log_file_path());
+    /* Công bố giới hạn hệ thống: số kết nối đồng thời, số tài khoản, 1 phiên/tài khoản */
+    log_msg("BOOT", "limits max_clients=%d fd_setsize=%d max_users=%d session_per_user=1",
+            MAX_CLIENTS, FD_SETSIZE, MAX_USERS);
 
     /* 6. Vòng lặp sự kiện chính dùng select() với chu kỳ tick 200 ms */
     while (g_server_running) {

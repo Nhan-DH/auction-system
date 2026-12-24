@@ -1,5 +1,6 @@
 /* Chủ file: Đỗ Hồng Nhân (20235797) — xem plans/plan-nhan.md
- * Module xác thực: REGISTER, LOGIN, LOGOUT, USERS (Admin).
+ * Module xác thực: REGISTER, LOGIN, LOGOUT, USERS (Admin),
+ * quản lý tài khoản cá nhân: PROFILE, UPDATE, PASSWD.
  * Tái sử dụng tư duy từ HW1/user.c (registerUser/signIn: kiểm tra trùng, tìm user)
  * và HW6/common.c (valid_alnum: kiểm tra ký tự hợp lệ cho username).
  */
@@ -55,6 +56,23 @@ static void fail(Conn *c, const char *cmd, int code, const char *msg) {
     }
 }
 
+/* Kiểm tra phone: không rỗng và vừa với struct User */
+static int valid_phone(const char *s) {
+    return s[0] != '\0' && strlen(s) < sizeof(((User *)0)->phone);
+}
+
+/* Kiểm tra email: không rỗng, có '@' và vừa với struct User */
+static int valid_email(const char *s) {
+    return s[0] != '\0' && strchr(s, '@') && strlen(s) < sizeof(((User *)0)->email);
+}
+
+/* Lấy User đang đăng nhập trên kết nối; nếu chưa đăng nhập thì trả 403 và NULL */
+static User *require_login(Conn *c, const char *cmd) {
+    User *u = (c->user_id > 0) ? find_user(c->user_id) : NULL;
+    if (!u) fail(c, cmd, 403, "Chua dang nhap");
+    return u;
+}
+
 /* REGISTER\t<user>\t<pass>\t<phone>\t<email> */
 static void cmd_register(Conn *c, char *args, long long now_epoch) {
     const char *cmd = "REGISTER";
@@ -80,12 +98,11 @@ static void cmd_register(Conn *c, char *args, long long now_epoch) {
         fail(c, cmd, 400, "Mat khau toi thieu 6 ky tu");
         return;
     }
-    if (phone[0] == '\0' || strlen(phone) >= sizeof(((User *)0)->phone)) {
+    if (!valid_phone(phone)) {
         fail(c, cmd, 400, "So dien thoai khong hop le");
         return;
     }
-    if (email[0] == '\0' || !strchr(email, '@') ||
-        strlen(email) >= sizeof(((User *)0)->email)) {
+    if (!valid_email(email)) {
         fail(c, cmd, 400, "Email khong hop le");
         return;
     }
@@ -247,6 +264,112 @@ static void cmd_users(Conn *c) {
     }
 }
 
+/* PROFILE: xem thông tin tài khoản của chính mình
+ * OK\tPROFILE\t<uid>\t<username>\t<phone>\t<email>\t<role>\t<tier>\t<points>\t<violations>\t<lock_until_ms> */
+static void cmd_profile(Conn *c, char *args) {
+    const char *cmd = "PROFILE";
+    User *u = require_login(c, cmd);
+    if (!u) return;
+    if (args) {
+        fail(c, cmd, 400, "Sai so tham so");
+        return;
+    }
+    if (reply_ok(c->fd, cmd, "%d\t%s\t%s\t%s\t%d\t%d\t%lld\t%d\t%lld",
+                 u->id, u->username, u->phone, u->email, (int)u->role,
+                 (int)tier_from_points(u->points), u->points,
+                 u->violations, u->lock_until_ms) != 0) {
+        disconnect_conn(c, "send_failed");
+    }
+}
+
+/* UPDATE\t<phone>\t<email>: sửa số điện thoại và email */
+static void cmd_update(Conn *c, char *args, long long now_epoch) {
+    const char *cmd = "UPDATE";
+    User *u = require_login(c, cmd);
+    if (!u) return;
+
+    char *a[MAX_ARGS];
+    if (split_args(args, a, MAX_ARGS) != 2) {
+        fail(c, cmd, 400, "Sai so tham so");
+        return;
+    }
+    const char *phone = a[0], *email = a[1];
+    if (!valid_phone(phone)) {
+        fail(c, cmd, 400, "So dien thoai khong hop le");
+        return;
+    }
+    if (!valid_email(email)) {
+        fail(c, cmd, 400, "Email khong hop le");
+        return;
+    }
+
+    /* Không được trùng với tài khoản khác (trùng với chính mình thì cho phép) */
+    for (int i = 0; i < g_user_count; i++) {
+        if (g_users[i].id == u->id) continue;
+        if (strcmp(g_users[i].phone, phone) == 0) {
+            fail(c, cmd, 409, "So dien thoai da ton tai");
+            return;
+        }
+        if (strcmp(g_users[i].email, email) == 0) {
+            fail(c, cmd, 409, "Email da ton tai");
+            return;
+        }
+    }
+
+    /* Ghi SQLite; nếu lỗi thì khôi phục giá trị cũ trong RAM */
+    User backup = *u;
+    snprintf(u->phone, sizeof(u->phone), "%s", phone);
+    snprintf(u->email, sizeof(u->email), "%s", email);
+    if (db_save_user(u, now_epoch) != 0) {
+        *u = backup;
+        fail(c, cmd, 500, "Loi luu tai khoan");
+        return;
+    }
+
+    log_msg("AUTH", "[%s:%d] UPDATE user=%s ok", c->ip, c->port, u->username);
+    if (reply_ok(c->fd, cmd, NULL) != 0) {
+        disconnect_conn(c, "send_failed");
+    }
+}
+
+/* PASSWD\t<old>\t<new>: đổi mật khẩu (phải nhập đúng mật khẩu cũ) */
+static void cmd_passwd(Conn *c, char *args, long long now_epoch) {
+    const char *cmd = "PASSWD";
+    User *u = require_login(c, cmd);
+    if (!u) return;
+
+    char *a[MAX_ARGS];
+    if (split_args(args, a, MAX_ARGS) != 2) {
+        fail(c, cmd, 400, "Sai so tham so");
+        return;
+    }
+    if (!verify_password(a[0], u->pass_hash)) {
+        log_msg("AUTH", "[%s:%d] PASSWD user=%s old=*** fail",
+                c->ip, c->port, u->username);
+        fail(c, cmd, 401, "Mat khau cu khong dung");
+        return;
+    }
+    size_t nlen = strlen(a[1]);
+    if (nlen < PASS_MIN_LEN || nlen > PASS_MAX_LEN) {
+        fail(c, cmd, 400, "Mat khau toi thieu 6 ky tu");
+        return;
+    }
+
+    /* Băm mật khẩu mới với salt mới; lỗi DB thì giữ nguyên hash cũ */
+    char old_hash[sizeof(u->pass_hash)];
+    memcpy(old_hash, u->pass_hash, sizeof(old_hash));
+    if (hash_password(a[1], u->pass_hash) != 0 || db_save_user(u, now_epoch) != 0) {
+        memcpy(u->pass_hash, old_hash, sizeof(old_hash));
+        fail(c, cmd, 500, "Loi luu mat khau");
+        return;
+    }
+
+    log_msg("AUTH", "[%s:%d] PASSWD user=%s pass=*** ok", c->ip, c->port, u->username);
+    if (reply_ok(c->fd, cmd, NULL) != 0) {
+        disconnect_conn(c, "send_failed");
+    }
+}
+
 /* Bộ định tuyến lệnh auth: trả 1 nếu đã xử lý, 0 nếu không phải lệnh của auth.c */
 int handle_auth_cmd(Conn *c, const char *cmd, char *args, long long now_epoch) {
     if (strcmp(cmd, "REGISTER") == 0) {
@@ -257,6 +380,12 @@ int handle_auth_cmd(Conn *c, const char *cmd, char *args, long long now_epoch) {
         cmd_logout(c);
     } else if (strcmp(cmd, "USERS") == 0) {
         cmd_users(c);
+    } else if (strcmp(cmd, "PROFILE") == 0) {
+        cmd_profile(c, args);
+    } else if (strcmp(cmd, "UPDATE") == 0) {
+        cmd_update(c, args, now_epoch);
+    } else if (strcmp(cmd, "PASSWD") == 0) {
+        cmd_passwd(c, args, now_epoch);
     } else {
         return 0;
     }
