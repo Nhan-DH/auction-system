@@ -25,3 +25,6 @@ logs/
 *.dSYM/
 /Slide/
 /Mã nguồn HW từng người/
+/doc/Slide/
+/doc/Mã nguồn HW từng người/
+/doc/HW/

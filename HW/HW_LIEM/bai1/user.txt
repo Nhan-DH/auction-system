@@ -1,5 +1,0 @@
-Hedspi:hedpsi2026:1:10 
-Hust:hust123:0:4 
-soict:soictfit:0:8
-liem:1:0:1
-it4062:123456:0:6

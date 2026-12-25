@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sàn Đấu Giá Trực Tuyến — Nhóm 11</title>
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="brand" id="brand-home" role="button" tabindex="0" aria-label="Trang chủ sàn đấu giá">
+        <span class="brand-icon" aria-hidden="true">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="m14 13-7.5 7.5c-.83.83-2.17.83-3 0 0 0 0 0 0 0a2.12 2.12 0 0 1 0-3L11 10"/>
+            <path d="m16 16 6-6"/>
+            <path d="m8 8 6-6"/>
+            <path d="m9 7 8 8"/>
+            <path d="m21 11-8-8"/>
+          </svg>
+        </span>
+        <span>
+          Sàn Đấu Giá
+          <span class="brand-sub">Nhóm 11 · Real-time TCP</span>
+        </span>
+      </div>
+
+      <nav class="nav-tabs hidden" id="nav-tabs" aria-label="Điều hướng chính"></nav>
+
+      <div class="header-actions">
+        <span class="status-chip" id="conn-chip">
+          <span class="dot offline" id="conn-dot"></span>
+          <span id="conn-text">Chưa kết nối</span>
+        </span>
+        <span class="user-pill hidden" id="user-pill"></span>
+        <button class="btn btn-sm btn-danger hidden" id="btn-logout" type="button">Đăng xuất</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="banner-stack" id="banner-root"></div>
+
+  <main class="main-container" id="view-root" tabindex="-1"></main>
+
+  <div id="modal-root" class="hidden"></div>
+  <div id="toast-root" class="toast-root" aria-live="polite" aria-atomic="true"></div>
+
+  <script src="/static/api.js"></script>
+  <script src="/static/views-auth.js"></script>
+  <script src="/static/views-lobby.js"></script>
+  <script src="/static/views-room.js"></script>
+  <script src="/static/views-admin.js"></script>
+  <script src="/static/main.js"></script>
+</body>
+</html>

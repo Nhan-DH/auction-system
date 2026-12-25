@@ -41,7 +41,10 @@ test-db: $(TEST_DB_SRC) $(SERVER_HDR)
 asan:
 	$(MAKE) clean && $(MAKE) all EXTRA_CFLAGS="-g -O1 -DDEMO_MODE -fsanitize=address,undefined"
 
+gui:
+	python3 gui/app.py
+
 clean:
 	rm -f auction_server auction_client test_db test_db_asan
 
-.PHONY: all demo test-db asan clean
+.PHONY: all demo test-db asan gui clean

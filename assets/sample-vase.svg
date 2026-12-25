@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 220" width="320" height="220" role="img" aria-label="Bình gốm cổ men lam">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0B1324"/>
+      <stop offset="100%" stop-color="#172554"/>
+    </linearGradient>
+    <linearGradient id="ceramic" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#CBD5E1"/>
+      <stop offset="35%" stop-color="#F8FAFC"/>
+      <stop offset="70%" stop-color="#E2E8F0"/>
+      <stop offset="100%" stop-color="#94A3B8"/>
+    </linearGradient>
+  </defs>
+  <rect width="320" height="220" rx="16" fill="url(#bg)"/>
+  <ellipse cx="160" cy="186" rx="68" ry="12" fill="#020617" fill-opacity="0.5"/>
+  <!-- Pedestal -->
+  <rect x="122" y="176" width="76" height="10" rx="3" fill="#451A03" stroke="#92400E" stroke-width="1"/>
+  <!-- Vase silhouette -->
+  <path d="M138 42 C138 38, 182 38, 182 42 L176 58 C172 68, 182 82, 198 104 C216 128, 206 164, 186 176 L134 176 C114 164, 104 128, 122 104 C138 82, 148 68, 144 58 Z"
+        fill="url(#ceramic)" stroke="#64748B" stroke-width="1"/>
+  <!-- Cobalt bands -->
+  <path d="M136 44 Q160 50 184 44" fill="none" stroke="#1D4ED8" stroke-width="3.5"/>
+  <path d="M142 64 Q160 70 178 64" fill="none" stroke="#2563EB" stroke-width="2.5"/>
+  <path d="M126 160 Q160 168 194 160" fill="none" stroke="#1D4ED8" stroke-width="3"/>
+  <path d="M119 108 Q160 118 201 108" fill="none" stroke="#1E40AF" stroke-width="2" stroke-dasharray="6 4"/>
+  <!-- Floral motif -->
+  <circle cx="160" cy="134" r="14" fill="none" stroke="#1D4ED8" stroke-width="2"/>
+  <circle cx="160" cy="134" r="5" fill="#2563EB"/>
+  <path d="M146 134 Q134 124 124 132 M174 134 Q186 124 196 132" fill="none" stroke="#2563EB" stroke-width="2" stroke-linecap="round"/>
+  <ellipse cx="148" cy="100" rx="5" ry="18" fill="#FFFFFF" fill-opacity="0.35" transform="rotate(-12 148 100)"/>
+</svg>
