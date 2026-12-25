@@ -1,9 +1,10 @@
+/* Chu file: Nguyen Khac Thanh Liem (20235764) — API SQLite 3 (4 bang, 7 ham chinh + 3 ham transaction) */
 #ifndef DB_H
 #define DB_H
 
 #include "common.h"
 
-/* Khoi tao CSDL SQLite 3 (WAL, 5 bang, seed Admin, nap RAM, khoi phuc gian doan). */
+/* Khoi tao CSDL SQLite 3 (WAL, 4 bang, seed Admin, nap 3 bang RAM, khoi phuc gian doan). */
 int  db_init(const char *path, long long now_epoch_ms);
 void db_close(void);
 
@@ -14,7 +15,6 @@ int  db_rollback(void);
 
 /* Write-Through: neu id == 0 thi INSERT va gan id moi; nguoc lai UPDATE. */
 int  db_save_user(User *u, long long now_epoch_ms);
-int  db_save_item(Item *it);
 int  db_save_session(Session *s);
 int  db_save_part(const Part *p);
 

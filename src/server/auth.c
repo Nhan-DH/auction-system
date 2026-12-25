@@ -1,8 +1,10 @@
 /* Chủ file: Đỗ Hồng Nhân (20235797) — xem plans/plan-nhan.md
  * Module xác thực: REGISTER, LOGIN, LOGOUT, USERS (Admin),
  * quản lý tài khoản cá nhân: PROFILE, UPDATE, PASSWD.
- * Tái sử dụng tư duy từ HW1/user.c (registerUser/signIn: kiểm tra trùng, tìm user)
- * và HW6/common.c (valid_alnum: kiểm tra ký tự hợp lệ cho username).
+ * Tái sử dụng HW của Nhân (KHÔNG dùng HW7/HW8):
+ * - HW1/user.c: registerUser(), signIn(), searchUser() (tách module user, kiểm tra trùng).
+ * - HW5/server.c & HW5/protocol.c: find_account(), reset_session(), is_alphanumeric_string().
+ * - HW6/code/common.c: valid_alnum() (kiểm tra ký tự hợp lệ cho username).
  */
 #include "db.h"
 #include "logger.h"
@@ -15,8 +17,7 @@
 #define PASS_MIN_LEN  6
 #define PASS_MAX_LEN  128   /* Tránh tràn buffer combined[256] trong hash_password() */
 
-/* Tách chuỗi tham số theo '\t' bằng strsep() (giữ cả trường rỗng).
- * Trả về số trường; trả về MAX_ARGS + 1 nếu thừa cột. */
+/* Tách chuỗi tham số theo '\t' bằng strsep() (giữ cả trường rỗng). */
 static int split_args(char *args, char *out[], int max) {
     int n = 0;
     if (!args) return 0;
@@ -29,7 +30,7 @@ static int split_args(char *args, char *out[], int max) {
     return n;
 }
 
-/* Theo HW6 valid_alnum(): username 3..31 ký tự, chỉ gồm chữ, số và '_' */
+/* Theo HW6/code/common.c valid_alnum(): username 3..31 ký tự, chỉ gồm chữ, số và '_' */
 static int valid_username(const char *s) {
     size_t len = strlen(s);
     if (len < 3 || len > 31) return 0;
@@ -43,30 +44,25 @@ static int valid_username(const char *s) {
     return 1;
 }
 
-/* Người dùng online khi conn_idx trỏ vào một kết nối còn mở */
 static int is_online(const User *u) {
     return u->conn_idx >= 0 && u->conn_idx < MAX_CLIENTS &&
            g_conns[u->conn_idx].fd >= 0;
 }
 
-/* Gửi phản hồi lỗi; nếu gửi thất bại thì ngắt kết nối luôn */
 static void fail(Conn *c, const char *cmd, int code, const char *msg) {
     if (reply_err(c->fd, cmd, code, msg) != 0) {
         disconnect_conn(c, "send_failed");
     }
 }
 
-/* Kiểm tra phone: không rỗng và vừa với struct User */
 static int valid_phone(const char *s) {
     return s[0] != '\0' && strlen(s) < sizeof(((User *)0)->phone);
 }
 
-/* Kiểm tra email: không rỗng, có '@' và vừa với struct User */
 static int valid_email(const char *s) {
     return s[0] != '\0' && strchr(s, '@') && strlen(s) < sizeof(((User *)0)->email);
 }
 
-/* Lấy User đang đăng nhập trên kết nối; nếu chưa đăng nhập thì trả 403 và NULL */
 static User *require_login(Conn *c, const char *cmd) {
     User *u = (c->user_id > 0) ? find_user(c->user_id) : NULL;
     if (!u) fail(c, cmd, 403, "Chua dang nhap");
@@ -88,7 +84,6 @@ static void cmd_register(Conn *c, char *args, long long now_epoch) {
     }
     const char *user = a[0], *pass = a[1], *phone = a[2], *email = a[3];
 
-    /* Kiểm tra định dạng từng trường (và độ dài vừa với struct User) */
     size_t plen = strlen(pass);
     if (!valid_username(user)) {
         fail(c, cmd, 400, "Username 3..31 ky tu chu/so/_");
@@ -107,7 +102,6 @@ static void cmd_register(Conn *c, char *args, long long now_epoch) {
         return;
     }
 
-    /* Kiểm tra trùng username / phone / email (giống findUser trong HW1) */
     for (int i = 0; i < g_user_count; i++) {
         if (strcmp(g_users[i].username, user) == 0) {
             fail(c, cmd, 409, "Username da ton tai");
@@ -128,7 +122,6 @@ static void cmd_register(Conn *c, char *args, long long now_epoch) {
         return;
     }
 
-    /* Tạo User mới: băm mật khẩu có salt, ghi SQLite trước rồi mới đẩy vào RAM */
     User u;
     memset(&u, 0, sizeof(u));
     snprintf(u.username, sizeof(u.username), "%s", user);
@@ -164,7 +157,6 @@ static void cmd_login(Conn *c, char *args, long long now_epoch) {
         return;
     }
 
-    /* Xác thực: không phân biệt "sai user" hay "sai mật khẩu" để tránh dò tài khoản */
     User *u = find_user_by_name(a[0]);
     if (!u || !verify_password(a[1], u->pass_hash)) {
         log_msg("AUTH", "[%s:%d] LOGIN user=%s pass=*** fail",
@@ -205,10 +197,8 @@ static void cmd_login(Conn *c, char *args, long long now_epoch) {
         return;
     }
 
-    /* Khôi phục trạng thái phòng đang tham gia (reconnect) */
     if (rs) send_room_state(rs->id, c->fd, now_epoch);
 
-    /* Nhắc lại các phiên đang chờ người này xác nhận giải */
     for (int i = 0; i < g_session_count && c->fd >= 0; i++) {
         if (g_sessions[i].status == ST_PENDING && g_sessions[i].winner_id == u->id) {
             send_win_notice(&g_sessions[i], c->fd, now_epoch);
@@ -217,21 +207,18 @@ static void cmd_login(Conn *c, char *args, long long now_epoch) {
 }
 
 /* LOGOUT */
-static void cmd_logout(Conn *c) {
+static void cmd_logout(Conn *c, char *args) {
     const char *cmd = "LOGOUT";
-    if (c->user_id <= 0) {
-        fail(c, cmd, 403, "Chua dang nhap");
+    User *u = require_login(c, cmd);
+    if (!u) return;
+    if (args) {
+        fail(c, cmd, 400, "Sai so tham so");
         return;
     }
 
-    /* Rời phòng và gỡ liên kết kết nối; giữ nguyên giá dẫn đầu (nếu có) trong phiên */
-    User *u = find_user(c->user_id);
-    if (u) {
-        u->room_id = -1;
-        u->conn_idx = -1;
-    }
-    log_msg("AUTH", "[%s:%d] LOGOUT user=%s", c->ip, c->port,
-            u ? u->username : "?");
+    u->room_id = -1;
+    u->conn_idx = -1;
+    log_msg("AUTH", "[%s:%d] LOGOUT user=%s", c->ip, c->port, u->username);
     c->user_id = -1;
 
     if (reply_ok(c->fd, cmd, NULL) != 0) {
@@ -240,11 +227,15 @@ static void cmd_logout(Conn *c) {
 }
 
 /* USERS (chỉ Admin): ITEM\tUSERS\t... từng dòng, kết thúc OK\tUSERS\t<count> */
-static void cmd_users(Conn *c) {
+static void cmd_users(Conn *c, char *args) {
     const char *cmd = "USERS";
     User *me = find_user(c->user_id);
     if (!me || me->role != ROLE_ADMIN) {
         fail(c, cmd, 403, "Chi Admin duoc xem danh sach");
+        return;
+    }
+    if (args) {
+        fail(c, cmd, 400, "Sai so tham so");
         return;
     }
 
@@ -264,8 +255,7 @@ static void cmd_users(Conn *c) {
     }
 }
 
-/* PROFILE: xem thông tin tài khoản của chính mình
- * OK\tPROFILE\t<uid>\t<username>\t<phone>\t<email>\t<role>\t<tier>\t<points>\t<violations>\t<lock_until_ms> */
+/* PROFILE */
 static void cmd_profile(Conn *c, char *args) {
     const char *cmd = "PROFILE";
     User *u = require_login(c, cmd);
@@ -282,7 +272,7 @@ static void cmd_profile(Conn *c, char *args) {
     }
 }
 
-/* UPDATE\t<phone>\t<email>: sửa số điện thoại và email */
+/* UPDATE\t<phone>\t<email> */
 static void cmd_update(Conn *c, char *args, long long now_epoch) {
     const char *cmd = "UPDATE";
     User *u = require_login(c, cmd);
@@ -303,7 +293,6 @@ static void cmd_update(Conn *c, char *args, long long now_epoch) {
         return;
     }
 
-    /* Không được trùng với tài khoản khác (trùng với chính mình thì cho phép) */
     for (int i = 0; i < g_user_count; i++) {
         if (g_users[i].id == u->id) continue;
         if (strcmp(g_users[i].phone, phone) == 0) {
@@ -316,7 +305,6 @@ static void cmd_update(Conn *c, char *args, long long now_epoch) {
         }
     }
 
-    /* Ghi SQLite; nếu lỗi thì khôi phục giá trị cũ trong RAM */
     User backup = *u;
     snprintf(u->phone, sizeof(u->phone), "%s", phone);
     snprintf(u->email, sizeof(u->email), "%s", email);
@@ -332,7 +320,7 @@ static void cmd_update(Conn *c, char *args, long long now_epoch) {
     }
 }
 
-/* PASSWD\t<old>\t<new>: đổi mật khẩu (phải nhập đúng mật khẩu cũ) */
+/* PASSWD\t<old>\t<new> */
 static void cmd_passwd(Conn *c, char *args, long long now_epoch) {
     const char *cmd = "PASSWD";
     User *u = require_login(c, cmd);
@@ -355,7 +343,6 @@ static void cmd_passwd(Conn *c, char *args, long long now_epoch) {
         return;
     }
 
-    /* Băm mật khẩu mới với salt mới; lỗi DB thì giữ nguyên hash cũ */
     char old_hash[sizeof(u->pass_hash)];
     memcpy(old_hash, u->pass_hash, sizeof(old_hash));
     if (hash_password(a[1], u->pass_hash) != 0 || db_save_user(u, now_epoch) != 0) {
@@ -370,24 +357,14 @@ static void cmd_passwd(Conn *c, char *args, long long now_epoch) {
     }
 }
 
-/* Bộ định tuyến lệnh auth: trả 1 nếu đã xử lý, 0 nếu không phải lệnh của auth.c */
 int handle_auth_cmd(Conn *c, const char *cmd, char *args, long long now_epoch) {
-    if (strcmp(cmd, "REGISTER") == 0) {
-        cmd_register(c, args, now_epoch);
-    } else if (strcmp(cmd, "LOGIN") == 0) {
-        cmd_login(c, args, now_epoch);
-    } else if (strcmp(cmd, "LOGOUT") == 0) {
-        cmd_logout(c);
-    } else if (strcmp(cmd, "USERS") == 0) {
-        cmd_users(c);
-    } else if (strcmp(cmd, "PROFILE") == 0) {
-        cmd_profile(c, args);
-    } else if (strcmp(cmd, "UPDATE") == 0) {
-        cmd_update(c, args, now_epoch);
-    } else if (strcmp(cmd, "PASSWD") == 0) {
-        cmd_passwd(c, args, now_epoch);
-    } else {
-        return 0;
-    }
+    if (strcmp(cmd, "REGISTER") == 0)     cmd_register(c, args, now_epoch);
+    else if (strcmp(cmd, "LOGIN") == 0)   cmd_login(c, args, now_epoch);
+    else if (strcmp(cmd, "LOGOUT") == 0)  cmd_logout(c, args);
+    else if (strcmp(cmd, "USERS") == 0)   cmd_users(c, args);
+    else if (strcmp(cmd, "PROFILE") == 0) cmd_profile(c, args);
+    else if (strcmp(cmd, "UPDATE") == 0)  cmd_update(c, args, now_epoch);
+    else if (strcmp(cmd, "PASSWD") == 0)  cmd_passwd(c, args, now_epoch);
+    else return 0;
     return 1;
 }

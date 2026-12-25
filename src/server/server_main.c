@@ -1,6 +1,11 @@
 /* Chủ file: Đỗ Hồng Nhân (20235797) — xem plans/plan-nhan.md
  * Module server chính: khởi tạo TCP socket, vòng lặp I/O multiplexing select(),
- * ghép dòng giao thức text theo \n và định tuyến lệnh tới auth / lobby / auction.
+ * tick_idle(), ghép dòng giao thức text theo '\n' và định tuyến lệnh.
+ * Tái sử dụng HW của Nhân (KHÔNG dùng HW7/HW8, KHÔNG chép wset/queue/write_client):
+ * - HW4/server.c & HW5/server.c: stop_server() (sigaction + volatile sig_atomic_t).
+ * - HW6/code/common.c: send_all(), send_line().
+ * - HW11/server.c: select(), nonblock (ioctl FIONBIO), SO_REUSEADDR, SIGPIPE,
+ *   listen(256), kiểm tra FD_SETSIZE, while(1) accept(), consume(), log [IP:port].
  */
 #include "db.h"
 #include "logger.h"
@@ -72,7 +77,6 @@ void disconnect_conn(Conn *c, const char *reason) {
             c->ip, c->port, c->fd, reason ? reason : "closed");
     if (c->user_id > 0) {
         User *u = find_user(c->user_id);
-        /* Chỉ xóa conn_idx nếu user vẫn đang trỏ đúng vào kết nối này */
         if (u && u->conn_idx == (int)(c - g_conns)) {
             u->conn_idx = -1;
         }
@@ -82,6 +86,16 @@ void disconnect_conn(Conn *c, const char *reason) {
     c->in_len = 0;
     c->user_id = -1;
     if (g_active_clients > 0) g_active_clients--;
+}
+
+/* Ngắt các kết nối im lặng > IDLE_TIMEOUT_MS (30s) theo đồng hồ monotonic */
+static void tick_idle(long long now_mono) {
+    for (int i = 0; i < MAX_CLIENTS; i++) {
+        if (g_conns[i].fd >= 0 &&
+            now_mono - g_conns[i].last_seen_ms > IDLE_TIMEOUT_MS) {
+            disconnect_conn(&g_conns[i], "idle_timeout");
+        }
+    }
 }
 
 /* Tách tên lệnh đầu tiên bằng '\t' và chuyển tiếp tới module xử lý tương ứng */
@@ -101,7 +115,6 @@ static void dispatch_line(Conn *c, char *line, long long now_epoch) {
         return;
     }
 
-    /* Định tuyến tuần tự: auth -> lobby -> auction */
     if (handle_auth_cmd(c, cmd, p, now_epoch)) return;
     if (handle_lobby_cmd(c, cmd, p, now_epoch)) return;
     if (handle_auction_cmd(c, cmd, p, now_epoch)) return;
@@ -125,15 +138,12 @@ static void on_readable(Conn *c, long long now_epoch, long long now_mono) {
         return;
     }
 
-    /* Cập nhật mốc hoạt động gần nhất (monotonic) để kiểm tra idle timeout */
     c->last_seen_ms = now_mono;
     c->in_len += (int)n;
 
-    /* Xử lý tất cả các dòng hoàn chỉnh đang có trong bộ đệm c->in */
     while (1) {
         char *nl = memchr(c->in, '\n', (size_t)c->in_len);
         if (!nl) {
-            /* Bộ đệm đầy nhưng không có '\n' -> dòng quá dài, ngắt kết nối */
             if (c->in_len == IN_BUF_SIZE) {
                 log_msg("NET", "[%s:%d] ERR: line overflow", c->ip, c->port);
                 disconnect_conn(c, "line_overflow");
@@ -144,12 +154,10 @@ static void on_readable(Conn *c, long long now_epoch, long long now_mono) {
         int line_len = (int)(nl - c->in);
         *nl = '\0';
 
-        /* Sao chép dòng ra buffer tạm và bỏ '\r' cuối dòng (nếu có) */
         char line[IN_BUF_SIZE];
         memcpy(line, c->in, (size_t)(line_len + 1));
         trim_line(line);
 
-        /* Dồn phần byte dư (của dòng kế tiếp) về đầu c->in */
         int consumed = line_len + 1;
         int remain = c->in_len - consumed;
         if (remain > 0) {
@@ -160,9 +168,17 @@ static void on_readable(Conn *c, long long now_epoch, long long now_mono) {
         if (line[0] != '\0') {
             dispatch_line(c, line, now_epoch);
         }
-        /* Dừng ngay nếu lệnh vừa chạy đã đóng kết nối (vd: bị kick hoặc lỗi gửi) */
         if (c->fd < 0) break;
     }
+}
+
+/* Đặt cfd về blocking + timeout gửi + TCP_NODELAY (tránh macOS kế thừa O_NONBLOCK) */
+static void configure_conn_socket(int cfd) {
+    int off = 0, on = 1;
+    ioctl(cfd, FIONBIO, &off);
+    struct timeval snd_tv = {0, SEND_TIMEOUT_MS * 1000};
+    setsockopt(cfd, SOL_SOCKET, SO_SNDTIMEO, &snd_tv, sizeof(snd_tv));
+    setsockopt(cfd, IPPROTO_TCP, TCP_NODELAY, &on, sizeof(on));
 }
 
 /* Chấp nhận hết các kết nối đang chờ trong hàng đợi của listenfd (non-blocking) */
@@ -184,8 +200,9 @@ static void accept_client(int listenfd, long long now_mono) {
         }
         int port = (int)ntohs(cli_addr.sin_port);
 
-        /* Bảo vệ FD_SETSIZE của select() và giới hạn MAX_CLIENTS:
-         * báo cho client biết server đã đầy (503) rồi mới đóng kết nối */
+        /* Tắt non-blocking & đặt SO_SNDTIMEO trước khi gửi bất kỳ phản hồi nào */
+        configure_conn_socket(cfd);
+
         if (cfd >= FD_SETSIZE || g_active_clients >= MAX_CLIENTS) {
             log_msg("NET", "[%s:%d] ERR: tu choi ket noi (fd=%d active=%d)",
                     ip, port, cfd, g_active_clients);
@@ -194,7 +211,6 @@ static void accept_client(int listenfd, long long now_mono) {
             continue;
         }
 
-        /* Tìm slot trống trong mảng g_conns */
         int slot = -1;
         for (int i = 0; i < MAX_CLIENTS; i++) {
             if (g_conns[i].fd == -1) {
@@ -209,14 +225,6 @@ static void accept_client(int listenfd, long long now_mono) {
             close(cfd);
             continue;
         }
-
-        /* Tắt non-blocking trên cfd (tránh macOS/BSD kế thừa O_NONBLOCK từ listenfd),
-         * đặt timeout gửi SO_SNDTIMEO và TCP_NODELAY để giảm độ trễ gói tin nhỏ. */
-        int off = 0, on = 1;
-        ioctl(cfd, FIONBIO, &off);
-        struct timeval snd_tv = {0, SEND_TIMEOUT_MS * 1000};
-        setsockopt(cfd, SOL_SOCKET, SO_SNDTIMEO, &snd_tv, sizeof(snd_tv));
-        setsockopt(cfd, IPPROTO_TCP, TCP_NODELAY, &on, sizeof(on));
 
         Conn *c = &g_conns[slot];
         c->fd = cfd;
@@ -237,7 +245,6 @@ static void print_usage(const char *prog) {
 }
 
 int main(int argc, char **argv) {
-    /* 1. Đọc và kiểm tra tham số dòng lệnh: <port> [db_path] [-v] */
     int port = 0;
     if (argc < 2 || parse_int_range(argv[1], 1, 65535, &port) != 0) {
         print_usage(argv[0]);
@@ -259,7 +266,6 @@ int main(int argc, char **argv) {
         }
     }
 
-    /* Khởi tạo toàn bộ slot kết nối về trạng thái trống */
     for (int i = 0; i < MAX_CLIENTS; i++) {
         g_conns[i].fd = -1;
         g_conns[i].in_len = 0;
@@ -267,7 +273,6 @@ int main(int argc, char **argv) {
         g_conns[i].last_seen_ms = 0;
     }
 
-    /* 2. Bỏ qua SIGPIPE và đăng ký dừng sạch khi nhận SIGINT / SIGTERM */
     signal(SIGPIPE, SIG_IGN);
     struct sigaction sa;
     memset(&sa, 0, sizeof(sa));
@@ -275,14 +280,12 @@ int main(int argc, char **argv) {
     sigaction(SIGINT, &sa, NULL);
     sigaction(SIGTERM, &sa, NULL);
 
-    /* 3. Khởi tạo logger và CSDL SQLite (nạp trạng thái lên RAM) */
     log_init("server", 0, verbose);
     if (db_init(db_path, now_epoch_ms()) != 0) {
         log_close();
         return 1;
     }
 
-    /* 4. Tạo listening socket IPv4 TCP */
     int listenfd = socket(AF_INET, SOCK_STREAM, 0);
     if (listenfd < 0) {
         log_msg("NET", "ERR: socket() %s", strerror(errno));
@@ -322,7 +325,6 @@ int main(int argc, char **argv) {
         return 1;
     }
 
-    /* Chỉ bật non-blocking trên listenfd để accept_client() không bị treo */
     if (ioctl(listenfd, FIONBIO, &on) < 0) {
         log_msg("NET", "ERR: ioctl(FIONBIO) %s", strerror(errno));
         close(listenfd);
@@ -339,7 +341,6 @@ int main(int argc, char **argv) {
         return 1;
     }
 
-    /* 5. In thông tin khởi động kèm địa chỉ IPv4 LAN */
     char lan_ips[128];
     print_lan_ips(lan_ips, sizeof(lan_ips));
 #ifdef DEMO_MODE
@@ -349,11 +350,9 @@ int main(int argc, char **argv) {
 #endif
     log_msg("BOOT", "server 0.0.0.0:%d lan=%s mode=%s db=%s log=%s",
             port, lan_ips, mode, db_path, log_file_path());
-    /* Công bố giới hạn hệ thống: số kết nối đồng thời, số tài khoản, 1 phiên/tài khoản */
     log_msg("BOOT", "limits max_clients=%d fd_setsize=%d max_users=%d session_per_user=1",
             MAX_CLIENTS, FD_SETSIZE, MAX_USERS);
 
-    /* 6. Vòng lặp sự kiện chính dùng select() với chu kỳ tick 200 ms */
     while (g_server_running) {
         fd_set rfds;
         FD_ZERO(&rfds);
@@ -367,7 +366,6 @@ int main(int argc, char **argv) {
             }
         }
 
-        /* Nạp lại timeval trước mỗi lần gọi vì Linux select() ghi đè struct này */
         struct timeval tv = {0, SELECT_TIMEOUT_US};
         int n = select(maxfd + 1, &rfds, NULL, NULL, &tv);
         if (n < 0) {
@@ -376,30 +374,27 @@ int main(int argc, char **argv) {
             break;
         }
 
-        /* Tách riêng 2 đồng hồ: epoch cho lịch/SQLite, monotonic cho idle timeout */
         long long now_epoch = now_epoch_ms();
         long long now_mono = now_mono_ms();
 
-        /* Xử lý deadline/hẹn giờ trước khi xử lý lệnh từ client */
+        /* Thứ tự bắt buộc: idle -> lobby -> auction (deadline trước, lệnh sau) */
+        tick_idle(now_mono);
         tick_lobby(now_epoch);
-        tick_auction(now_epoch, now_mono);
+        tick_auction(now_epoch);
 
         if (n == 0) continue;
 
-        /* Đọc lệnh từ các client đang kết nối */
         for (int i = 0; i < MAX_CLIENTS; i++) {
             if (g_conns[i].fd >= 0 && FD_ISSET(g_conns[i].fd, &rfds)) {
                 on_readable(&g_conns[i], now_epoch, now_mono);
             }
         }
 
-        /* Chấp nhận kết nối mới sau cùng */
         if (FD_ISSET(listenfd, &rfds)) {
             accept_client(listenfd, now_mono);
         }
     }
 
-    /* 7. Dọn dẹp sạch sẽ toàn bộ kết nối, listening socket, DB và file log */
     for (int i = 0; i < MAX_CLIENTS; i++) {
         if (g_conns[i].fd >= 0) {
             disconnect_conn(&g_conns[i], "server_shutdown");

@@ -1,3 +1,9 @@
+/* Chu file: Do Hong Nhan (20235797) — truyen dong TCP & tien ich dung chung
+ * Tai su dung HW cua Nhan:
+ * - HW6/code/common.c: send_all() (MSG_NOSIGNAL + EINTR), send_line(), valid_port().
+ * - HW5/protocol.c: parse_port() -> parse_ll() / parse_int_range().
+ * - POSIX <time.h> (clock_gettime) & <ifaddrs.h> (getifaddrs) theo Slide Lec02, Lec04, Lec06.
+ */
 #include "common.h"
 
 #include <arpa/inet.h>
@@ -16,7 +22,7 @@
 #define MSG_NOSIGNAL 0 /* macOS: ket hop signal(SIGPIPE, SIG_IGN) */
 #endif
 
-/* Theo Nhan HW6/code/common.c & Liem 11/server.c: gui du byte, xu ly EINTR */
+/* Theo Nhan HW6/code/common.c: gui du byte, xu ly EINTR */
 int send_all(int fd, const char *s, size_t len) {
     if (fd < 0) return -1;
     size_t sent = 0;

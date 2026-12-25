@@ -1,13 +1,12 @@
 /* Chu file: Nguyen Khac Thanh Liem (20235764) — xem plans/plan-liem.md
- * Module dau gia thoi gian thuc: broadcast TCP, JOIN/LEAVE/BID/UNDO/BUYNOW,
- * hau kiem giai thuong (CONFIRM/REJECT), dong phien va tick_auction().
+ * Module dau gia thoi gian thuc: broadcast TCP, JOIN/LEAVE/BID/BUYNOW,
+ * hau kiem giai thuong (CONFIRM/REJECT -> khoa 24h), dong phien va tick_auction().
+ * (Ban rut gon: khong hoan tac gia, 2 hang Thuong/VIP, khong tru diem/ha hang.)
  *
- * Tai su dung logic mang tu HW/HW_LIEM (bo HW7/HW8, bo UDP/SIGIO/fork/pthread):
- * - bai9/server.c & bai11/server.c: gui dong TCP tin cay qua send_line()/send_all()
- *   (MSG_NOSIGNAL + EINTR trong src/net.c), co lap loi tung ket noi khi gui that bai,
- *   va kiem tra idle timeout theo vong lap select().
- * - bai4/server.c & bai12/server.c: mau vong lap broadcast toi cac thanh vien trong
- *   phong (loc bo nguoi gui/ngoai le), chuyen tu UDP sendto() sang TCP send_to_user().
+ * Tai su dung HW cua Liem (KHONG dung HW7/HW8, KHONG UDP/SIGIO/fork/pthread):
+ * - bai9/server.c & bai11/server.c: send_line()/send_all() (MSG_NOSIGNAL + EINTR),
+ *   co lap loi tung ket noi khi gui that bai, ClientState.
+ * - bai4/server.c & bai12/server.c: mau vong lap broadcast toi thanh vien trong phong.
  */
 #include "db.h"
 #include "logger.h"
@@ -41,7 +40,6 @@ static User *require_login(Conn *c, const char *cmd) {
     return u;
 }
 
-/* Parse sid (>= 1), tim Session (404) va kiem tra trang thai (409). */
 static Session *require_session(Conn *c, const char *cmd, const char *sid_str,
                                 SessionStatus want_status, const char *st_err) {
     int sid = 0;
@@ -61,7 +59,6 @@ static Session *require_session(Conn *c, const char *cmd, const char *sid_str,
     return s;
 }
 
-/* Kiem tra nguoi dung dang trong phong sid (409) va con quyen dau gia (403). */
 static int require_bidder(Conn *c, const char *cmd, const User *u,
                           int sid, long long now_epoch) {
     if (u->room_id != sid) {
@@ -76,7 +73,6 @@ static int require_bidder(Conn *c, const char *cmd, const User *u,
     return 1;
 }
 
-/* Gui 1 dong TCP qua fd; neu that bai thi co lap ngat dung ket noi loi (bai11). */
 static int send_line_fd(int fd, const char *line) {
     if (fd < 0 || !line) return -1;
     if (send_line(fd, line) == 0) return 0;
@@ -89,6 +85,7 @@ static int send_line_fd(int fd, const char *line) {
     return -1;
 }
 
+/* EVT\tROOM\t<sid>\t<price>\t<leader_or_->\t<end_ms>\t<server_time_ms>\t<extensions> */
 static void format_room_state(const Session *s, long long now_epoch,
                               char *buf, size_t sz) {
     long long price = 0;
@@ -98,14 +95,12 @@ static void format_room_state(const Session *s, long long now_epoch,
         price = s->price;
         if (lu) leader = lu->username;
     }
-    snprintf(buf, sz, "EVT\tROOM\t%d\t%lld\t%s\t%lld\t%lld\t%lld\t%d",
-             s->id, price, leader, s->bid_time_ms, s->end_ms,
-             now_epoch, s->extensions);
+    snprintf(buf, sz, "EVT\tROOM\t%d\t%lld\t%s\t%lld\t%lld\t%d",
+             s->id, price, leader, s->end_ms, now_epoch, s->extensions);
 }
 
 /* ===================== 1. Phat su kien thoi gian thuc ===================== */
 
-/* Gui 1 dong TCP toi user dang online (theo send_line/send_all trong bai9/bai11). */
 int send_to_user(int user_id, const char *line) {
     User *u = find_user(user_id);
     if (!u || u->conn_idx < 0 || u->conn_idx >= MAX_CLIENTS) return -1;
@@ -118,7 +113,6 @@ int send_to_user(int user_id, const char *line) {
     return 0;
 }
 
-/* Broadcast TCP toi moi thanh vien online trong phong (mau vong lap bai4/bai12). */
 int broadcast_room(int session_id, int except_user_id, const char *line) {
     int sent = 0;
     for (int i = 0; i < g_user_count; i++) {
@@ -161,7 +155,6 @@ static int close_auction(Session *s, long long now_epoch,
     if (db_begin() != 0) return -1;
 
     int has_winner = (s->leader_id >= 0);
-    s->bid_time_ms = 0;
     if (!has_winner) {
         s->status = ST_ENDED;
         s->result = RES_NO_BID;
@@ -175,7 +168,6 @@ static int close_auction(Session *s, long long now_epoch,
         s->confirm_deadline_ms = now_epoch + CONFIRM_WIN_MS;
     }
 
-    /* Hoan coc moi nguoi khong thang (khi winner_id == -1 thi hoan tat ca). */
     char dep_str[32];
     snprintf(dep_str, sizeof(dep_str), "%lld", s->deposit_amount);
     for (int i = 0; i < g_part_count; i++) {
@@ -211,7 +203,6 @@ static int close_auction(Session *s, long long now_epoch,
         goto rollback;
     }
 
-    /* Tra OK BUYNOW (neu do lenh BUYNOW) truoc khi phat cac su kien dong phien. */
     if (buynow_conn &&
         reply_ok(buynow_conn->fd, "BUYNOW", "%d\t%lld", s->id, s->buy_price) != 0) {
         disconnect_conn(buynow_conn, "send_failed");
@@ -268,10 +259,7 @@ static int reject_prize(Session *s, long long now_epoch,
     Session s_bak = *s;
     User w_bak = *w;
     Part p_bak = *p;
-
-    Tier old_tier = tier_from_points(w->points);
-    long long deducted = 0;
-    int penalized = 0;
+    int locked = 0;
 
     s->status = ST_ENDED;
     s->result = RES_REJECTED;
@@ -279,15 +267,12 @@ static int reject_prize(Session *s, long long now_epoch,
     p->deposit_status = DEP_FORFEITED;
     w->violations++;
 
+    /* Du 2 vi pham -> khoa 24h (60s DEMO_MODE), reset vi pham 0, KHONG tru diem */
     if (w->violations >= VIOLATION_LIMIT) {
-        penalized = 1;
+        locked = 1;
         w->violations = 0;
         w->lock_until_ms = now_epoch + LOCK_DUR_MS;
-        deducted = s->deposit_amount;
-        if (deducted > w->points) deducted = w->points;
-        w->points -= deducted;
     }
-    Tier new_tier = tier_from_points(w->points);
 
     char dep_str[32];
     snprintf(dep_str, sizeof(dep_str), "%lld", s->deposit_amount);
@@ -300,26 +285,17 @@ static int reject_prize(Session *s, long long now_epoch,
         db_log(s->id, now_epoch, "FORFEIT", w->id, w->username, dep_str) != 0) {
         goto rollback;
     }
-    if (penalized) {
-        char pen_det[96];
-        snprintf(pen_det, sizeof(pen_det), "deducted=%lld lock_until=%lld",
-                 deducted, w->lock_until_ms);
-        if (db_log(s->id, now_epoch, "PENALTY", w->id, w->username, pen_det) != 0)
+    if (locked) {
+        char lock_det[64];
+        snprintf(lock_det, sizeof(lock_det), "lock_until=%lld", w->lock_until_ms);
+        if (db_log(s->id, now_epoch, "LOCK", w->id, w->username, lock_det) != 0)
             goto rollback;
-        if (new_tier != old_tier) {
-            char tier_det[32];
-            snprintf(tier_det, sizeof(tier_det), "%d->%d",
-                     (int)old_tier, (int)new_tier);
-            if (db_log(s->id, now_epoch, "TIER", w->id, w->username, tier_det) != 0)
-                goto rollback;
-        }
     }
     if (db_commit() != 0) goto rollback;
 
     if (reject_conn &&
-        reply_ok(reject_conn->fd, "REJECT", "%d\t%d\t%lld\t%lld\t%d",
-                 s->id, w->violations, w->lock_until_ms,
-                 w->points, (int)new_tier) != 0) {
+        reply_ok(reject_conn->fd, "REJECT", "%d\t%d\t%lld",
+                 s->id, w->violations, w->lock_until_ms) != 0) {
         disconnect_conn(reject_conn, "send_failed");
     }
 
@@ -328,21 +304,14 @@ static int reject_prize(Session *s, long long now_epoch,
              s->id, s->deposit_amount);
     send_to_user(w->id, line);
 
-    if (penalized) {
-        snprintf(line, sizeof(line), "EVT\tPENALTY\t%lld\t%lld\t%d\t%lld",
-                 deducted, w->points, (int)new_tier, w->lock_until_ms);
-        send_to_user(w->id, line);
-    }
-    if (new_tier != old_tier) {
-        snprintf(line, sizeof(line), "EVT\tTIER\t%d\t%d\t%lld",
-                 (int)old_tier, (int)new_tier, w->points);
+    if (locked) {
+        snprintf(line, sizeof(line), "EVT\tPENALTY\t%lld", w->lock_until_ms);
         send_to_user(w->id, line);
     }
 
-    log_msg("ROOM", "sid=%d %s uid=%d forfeit=%lld viol=%d pen=%d ded=%lld pts=%lld tier=%d->%d",
+    log_msg("ROOM", "sid=%d %s uid=%d forfeit=%lld viol=%d locked=%d lock_until=%lld",
             s->id, reason ? reason : "REJECT", w->id, s->deposit_amount,
-            w->violations, penalized, deducted, w->points,
-            (int)old_tier, (int)new_tier);
+            w->violations, locked, w->lock_until_ms);
     return 0;
 
 rollback:
@@ -369,23 +338,23 @@ static void cmd_join(Conn *c, char *args, long long now_epoch) {
     Session *s = require_session(c, cmd, a[0], ST_ACTIVE, "Phien khong dang dien ra");
     if (!s) return;
 
+    /* Luat 1 phong cho Bidder; Spectator/Admin tu chuyen phong; cung sid thi idempotent */
     if (u->room_id != -1 && u->room_id != s->id) {
-        fail(c, cmd, 409, "Hay roi phong hien tai truoc");
-        return;
+        if (can_bid(u->id, u->room_id, now_epoch, NULL)) {
+            fail(c, cmd, 409, "Hay roi phong hien tai truoc");
+            return;
+        }
     }
 
     const char *role_str = can_bid(u->id, s->id, now_epoch, NULL)
                                ? "BIDDER" : "SPECTATOR";
-    Part *p = find_part(s->id, u->id);
-    int undo_used = p ? p->undo_used : 0;
-
     u->room_id = s->id;
     log_msg("ROOM", "sid=%d JOIN uid=%d user=%s role=%s",
             s->id, u->id, u->username, role_str);
 
-    if (reply_ok(c->fd, cmd, "%d\t%s\t%lld\t%lld\t%lld\t%d",
+    if (reply_ok(c->fd, cmd, "%d\t%s\t%lld\t%lld\t%lld",
                  s->id, role_str, s->start_price, s->step,
-                 s->buy_price, undo_used) != 0) {
+                 s->buy_price) != 0) {
         disconnect_conn(c, "send_failed");
         return;
     }
@@ -393,10 +362,14 @@ static void cmd_join(Conn *c, char *args, long long now_epoch) {
 }
 
 /* LEAVE */
-static void cmd_leave(Conn *c) {
+static void cmd_leave(Conn *c, char *args) {
     const char *cmd = "LEAVE";
     User *u = require_login(c, cmd);
     if (!u) return;
+    if (args) {
+        fail(c, cmd, 400, "Sai so tham so");
+        return;
+    }
 
     if (u->room_id <= 0) {
         fail(c, cmd, 409, "Khong o trong phong nao");
@@ -455,15 +428,10 @@ static void cmd_bid(Conn *c, char *args, long long now_epoch) {
     Session s_bak = *s;
     int was_buynow = buy_now_avail(s);
     int old_leader_id = s->leader_id;
-    long long old_price = s->price;
 
-    s->prev_price = s->price;
-    s->prev_leader_id = s->leader_id;
     s->price = amount;
     s->leader_id = u->id;
-    s->bid_time_ms = now_epoch;
 
-    /* Chong ban tia: gia han +15s toi da 5 lan khi con <= 15s cuoi. */
     int extended = 0;
     if (s->end_ms - now_epoch <= WARN_BEFORE_MS && s->extensions < MAX_EXTENSIONS) {
         s->end_ms += EXTEND_STEP_MS;
@@ -517,91 +485,9 @@ static void cmd_bid(Conn *c, char *args, long long now_epoch) {
     if (buynow_off)
         log_msg("ROOM", "sid=%d BUYNOW_OFF price=%lld buy_price=%lld",
                 s->id, s->price, s->buy_price);
-    log_msg("ROOM", "sid=%d BID uid=%d %lld (prev=%lld ext=%d) bcast=%d",
-            s->id, u->id, amount, old_price, s->extensions, bcast);
-}
-
-/* UNDO\t<sid> */
-static void cmd_undo(Conn *c, char *args, long long now_epoch) {
-    const char *cmd = "UNDO";
-    User *u = require_login(c, cmd);
-    if (!u) return;
-
-    char *a[MAX_ARGS];
-    if (split_args(args, a, MAX_ARGS) != 1) {
-        fail(c, cmd, 400, "Sai so tham so");
-        return;
-    }
-    Session *s = require_session(c, cmd, a[0], ST_ACTIVE, "Phien khong dang dien ra");
-    if (!s || !require_bidder(c, cmd, u, s->id, now_epoch)) return;
-
-    /* 4 dieu kien hoan tac */
-    Part *p = find_part(s->id, u->id);
-    if (s->leader_id != u->id) {
-        fail(c, cmd, 409, "Ban khong phai nguoi dan dau");
-        return;
-    }
-    if (!p || p->undo_used != 0) {
-        fail(c, cmd, 409, "Ban da dung luot hoan tac");
-        return;
-    }
-    if (s->bid_time_ms <= 0 || now_epoch - s->bid_time_ms > UNDO_WIN_MS) {
-        fail(c, cmd, 422, "Da qua cua so 5 giay hoan tac");
-        return;
-    }
-    if (s->end_ms - now_epoch <= UNDO_HIDE_MS) {
-        fail(c, cmd, 422, "Khong the hoan tac trong 30 giay cuoi");
-        return;
-    }
-
-    Session s_bak = *s;
-    Part p_bak = *p;
-    int was_buynow = buy_now_avail(s);
-    long long undone_price = s->price;
-
-    /* Khoi phuc trang thai lien truoc va chan hoan tac day chuyen */
-    s->price = s->prev_price;
-    s->leader_id = s->prev_leader_id;
-    s->bid_time_ms = 0;
-    s->prev_price = 0;
-    s->prev_leader_id = -1;
-    p->undo_used = 1;
-
-    int buynow_on = (!was_buynow && buy_now_avail(s));
-    char detail[64];
-    snprintf(detail, sizeof(detail), "%lld->%lld", undone_price, s->price);
-
-    if (db_begin() != 0) {
-        *s = s_bak;
-        *p = p_bak;
-        fail(c, cmd, 500, "Loi CSDL");
-        return;
-    }
-    int ok = (db_save_session(s) == 0 &&
-              db_save_part(p) == 0 &&
-              db_log(s->id, now_epoch, "UNDO", u->id, u->username, detail) == 0);
-    if (ok && buynow_on)
-        ok = (db_log(s->id, now_epoch, "BUYNOW_ON", u->id, u->username, detail) == 0);
-    if (!ok || db_commit() != 0) {
-        db_rollback();
-        *s = s_bak;
-        *p = p_bak;
-        fail(c, cmd, 500, "Loi luu hoan tac");
-        return;
-    }
-
-    if (reply_ok(c->fd, cmd, "%d", s->id) != 0)
-        disconnect_conn(c, "send_failed");
-
-    char room_line[256];
-    format_room_state(s, now_epoch, room_line, sizeof(room_line));
-    int bcast = broadcast_room(s->id, -1, room_line);
-
-    if (buynow_on)
-        log_msg("ROOM", "sid=%d BUYNOW_ON price=%lld buy_price=%lld",
-                s->id, s->price, s->buy_price);
-    log_msg("ROOM", "sid=%d UNDO uid=%d %lld->%lld bcast=%d",
-            s->id, u->id, undone_price, s->price, bcast);
+    log_msg("ROOM", "sid=%d BID uid=%d %lld (buynow=%s ext=%d) bcast=%d",
+            s->id, u->id, amount, buy_now_avail(s) ? "ON" : "OFF",
+            s->extensions, bcast);
 }
 
 /* BUYNOW\t<sid> */
@@ -626,7 +512,6 @@ static void cmd_buynow(Conn *c, char *args, long long now_epoch) {
     Session s_bak = *s;
     s->price = s->buy_price;
     s->leader_id = u->id;
-    s->bid_time_ms = 0;
 
     if (close_auction(s, now_epoch, "BUYNOW", c) != 0) {
         *s = s_bak;
@@ -683,7 +568,7 @@ static void cmd_confirm(Conn *c, char *args, long long now_epoch) {
         db_log(s->id, now_epoch, "CONFIRM", u->id, u->username, detail) != 0) {
         goto rollback;
     }
-    if (new_tier != old_tier) {
+    if (new_tier > old_tier) {
         char tier_det[32];
         snprintf(tier_det, sizeof(tier_det), "%d->%d",
                  (int)old_tier, (int)new_tier);
@@ -696,10 +581,10 @@ static void cmd_confirm(Conn *c, char *args, long long now_epoch) {
                  s->id, pay_remain, u->points, (int)new_tier) != 0) {
         disconnect_conn(c, "send_failed");
     }
-    if (new_tier != old_tier) {
+    if (new_tier > old_tier) {
         char line[128];
-        snprintf(line, sizeof(line), "EVT\tTIER\t%d\t%d\t%lld",
-                 (int)old_tier, (int)new_tier, u->points);
+        snprintf(line, sizeof(line), "EVT\tTIER\t%d\t%lld",
+                 (int)new_tier, u->points);
         send_to_user(u->id, line);
     }
     log_msg("ROOM", "sid=%d CONFIRM uid=%d remain=%lld pts=%lld tier=%d->%d",
@@ -741,9 +626,8 @@ static void cmd_reject(Conn *c, char *args, long long now_epoch) {
 
 int handle_auction_cmd(Conn *c, const char *cmd, char *args, long long now_epoch) {
     if (strcmp(cmd, "JOIN") == 0)         cmd_join(c, args, now_epoch);
-    else if (strcmp(cmd, "LEAVE") == 0)   cmd_leave(c);
+    else if (strcmp(cmd, "LEAVE") == 0)   cmd_leave(c, args);
     else if (strcmp(cmd, "BID") == 0)     cmd_bid(c, args, now_epoch);
-    else if (strcmp(cmd, "UNDO") == 0)    cmd_undo(c, args, now_epoch);
     else if (strcmp(cmd, "BUYNOW") == 0)  cmd_buynow(c, args, now_epoch);
     else if (strcmp(cmd, "CONFIRM") == 0) cmd_confirm(c, args, now_epoch);
     else if (strcmp(cmd, "REJECT") == 0)  cmd_reject(c, args, now_epoch);
@@ -751,16 +635,7 @@ int handle_auction_cmd(Conn *c, const char *cmd, char *args, long long now_epoch
     return 1;
 }
 
-void tick_auction(long long now_epoch, long long now_mono) {
-    /* 1. Idle timeout tung client (dong ho don dieu; mo rong tu bai11/server.c) */
-    for (int i = 0; i < MAX_CLIENTS; i++) {
-        if (g_conns[i].fd >= 0 &&
-            now_mono - g_conns[i].last_seen_ms > IDLE_TIMEOUT_MS) {
-            disconnect_conn(&g_conns[i], "idle_timeout");
-        }
-    }
-
-    /* 2. Kiem tra phien ST_ACTIVE (canh bao 15s cuoi + het gio) va ST_PENDING */
+void tick_auction(long long now_epoch) {
     for (int i = 0; i < g_session_count; i++) {
         Session *s = &g_sessions[i];
         if (s->status == ST_ACTIVE) {

@@ -1,5 +1,5 @@
 CC          = gcc
-CFLAGS      = -Wall -Wextra -Werror -O2 -D_DEFAULT_SOURCE $(EXTRA_CFLAGS)
+CFLAGS      = -Wall -Wextra -Werror -O2 -D_DEFAULT_SOURCE -Isrc/common -Isrc/server $(EXTRA_CFLAGS)
 SERVER_LIBS = -lcrypto -lsqlite3
 CLIENT_LIBS =
 TEST_LIBS   = -lcrypto -lsqlite3
@@ -15,13 +15,13 @@ ifeq ($(UNAME_S),Darwin)
   endif
 endif
 
-COMMON_HDR  = src/common.h src/logger.h
-SERVER_HDR  = $(COMMON_HDR) src/server.h src/db.h
+COMMON_HDR  = src/common/common.h src/common/logger.h
+SERVER_HDR  = $(COMMON_HDR) src/common/server.h src/server/db.h
 
-SERVER_SRC  = src/server_main.c src/net.c src/logger.c src/state.c \
-              src/db.c src/auth.c src/lobby.c src/auction.c
-CLIENT_SRC  = src/client.c src/net.c src/logger.c
-TEST_DB_SRC = tests/test_db.c src/net.c src/logger.c src/state.c src/db.c
+SERVER_SRC  = src/server/server_main.c src/common/net.c src/common/logger.c src/common/state.c \
+              src/server/db.c src/server/auth.c src/server/lobby.c src/server/auction.c
+CLIENT_SRC  = src/client/client.c src/common/net.c src/common/logger.c
+TEST_DB_SRC = tests/test_db.c src/common/net.c src/common/logger.c src/common/state.c src/server/db.c
 
 all: auction_server auction_client
 
@@ -35,7 +35,7 @@ auction_client: $(CLIENT_SRC) $(COMMON_HDR)
 	$(CC) $(CFLAGS) -o $@ $(CLIENT_SRC) $(CLIENT_LIBS)
 
 test-db: $(TEST_DB_SRC) $(SERVER_HDR)
-	$(CC) $(CFLAGS) -Isrc -DDEMO_MODE -o test_db $(TEST_DB_SRC) $(LDFLAGS) $(TEST_LIBS)
+	$(CC) $(CFLAGS) -DDEMO_MODE -o test_db $(TEST_DB_SRC) $(LDFLAGS) $(TEST_LIBS)
 	./test_db
 
 asan:

@@ -1,3 +1,7 @@
+/* Chu file: Do Hong Nhan (20235797) — ghi log rieng theo tung lan chay
+ * Tai su dung HW cua Nhan:
+ * - HW11/server.c: setvbuf(stdout, NULL, _IOLBF, 0), dinh dang log theo su kien [IP:port].
+ */
 #include "logger.h"
 #include "common.h"
 
