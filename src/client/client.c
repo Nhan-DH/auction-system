@@ -179,7 +179,7 @@ static int handle_sock_readable(int sockfd, char buf[IN_BUF_SIZE], int *len_p,
         if (line[0] == '\0') continue;
 
         if (strcmp(line, "PONG") == 0) {
-            if (log_is_verbose()) log_msg("CLIENT", "RX PONG");
+            if (log_is_verbose()) log_heartbeat("CLIENT", "RX PONG");
             continue;
         }
 
@@ -279,7 +279,7 @@ int main(int argc, char **argv) {
     sigaction(SIGTERM, &sa_stop, NULL);
 
     setvbuf(stdout, NULL, _IOLBF, 0);
-    log_init("client", 1, verbose);
+    log_init_client(argv[1], port, verbose);
 
     char resolved_ip[INET_ADDRSTRLEN] = "";
     int sockfd = connect_to_server(argv[1], argv[2], port, resolved_ip);
@@ -306,7 +306,7 @@ int main(int argc, char **argv) {
                 break;
             }
             last_ping_ms = now_mono;
-            if (log_is_verbose()) log_msg("CLIENT", "TX PING");
+            if (log_is_verbose()) log_heartbeat("CLIENT", "TX PING");
         }
 
         if (now_mono - last_rx_ms > IDLE_TIMEOUT_MS) {

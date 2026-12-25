@@ -7,13 +7,14 @@
 
 ## 0. Chuẩn bị môi trường (3 terminal + 3 tab trình duyệt)
 
-1. **Terminal 1 — Biên dịch & chạy Server (DB sạch):**
+1. **Terminal 1 — Biên dịch & chạy Server:**
    ```bash
-   rm -rf data logs
+   # Chỉ xóa data/logs nếu muốn reset toàn bộ DB về trắng:
+   # rm -rf data logs
    make demo
    ./auction_server 5500 -v
    ```
-   - **Kỳ vọng:** Log `[BOOT]` in `mode=DEMO`, danh sách IPv4 LAN, đường dẫn `logs/server_*.log`; log `[DB]` in `seed Admin mac dinh user=admin`.
+   - **Kỳ vọng:** Log `[BOOT]` in `mode=DEMO`, danh sách IPv4 LAN, đường dẫn `logs/run_YYYYMMDD_HHMMSS_port5500/01_server_events.log` (heartbeat `PING->PONG` tách riêng sang `02_server_heartbeat.log`, log client cùng máy xếp trong `clients/`); log `[DB]` nạp `data/auction.db` (hoặc `seed Admin mac dinh user=admin` khi DB mới).
 
 2. **Terminal 2 — Chạy Web GUI (gọi `./auction_client` qua pipe):**
    ```bash
@@ -28,8 +29,8 @@
    - **Tab 3:** dùng cho **User B** (`bob` / `secret123`).
    - *(Tùy chọn)* Mở thêm **Tab 4** để kiểm tra đá phiên (`KICKED`), `User C` hoặc chế độ Sáng/Tối.
 
-4. **Kiểm tra giao diện cơ bản (Light Mode & Responsive):**
-   - Giao diện chỉ dùng chế độ **Sáng (Light Mode)** rõ nét, tương phản cao.
+4. **Kiểm tra giao diện cơ bản (Light / Dark & Responsive):**
+   - Giao diện mặc định là **Sáng (Light Mode)** rõ nét; bấm nút **Mặt trăng / Mặt trời** góc phải header để chuyển sang **Tối (Dark Mode)** và tải lại trang (`F5`) → giữ nguyên chế độ đã chọn.
    - Thu hẹp cửa sổ trình duyệt xuống kích thước điện thoại (~375px) và mở rộng lại (~1440px) → kiểm tra màn hình Đăng nhập/Sảnh chờ/Phòng đấu giá không bị tràn ngang.
 
 ---

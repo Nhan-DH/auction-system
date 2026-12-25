@@ -5,6 +5,8 @@
     toast, getJson, postJson, closeModal,
   } = window.API;
 
+  const THEME_KEY = "auction_g11_theme";
+
   const state = {
     host: "127.0.0.1",
     port: 5500,
@@ -26,6 +28,17 @@
 
   const refreshedUpcoming = new Set();
   let upcomingRefreshTimer = null;
+
+  function applyTheme(theme) {
+    const t = theme === "dark" ? "dark" : "light";
+    document.documentElement.setAttribute("data-theme", t);
+    localStorage.setItem(THEME_KEY, t);
+    const icon = document.getElementById("theme-icon");
+    if (icon) {
+      const inner = (t === "dark" ? ICONS.sun : ICONS.moon).replace(/^<svg[^>]*>|<\/svg>$/g, "");
+      icon.outerHTML = `<svg id="theme-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${inner}</svg>`;
+    }
+  }
 
   function timeNowStr() {
     return new Date().toLocaleTimeString("vi-VN", { hour12: false });
@@ -567,6 +580,11 @@
   window.App = App;
 
   document.addEventListener("DOMContentLoaded", async () => {
+    applyTheme(localStorage.getItem(THEME_KEY) || "light");
+    document.getElementById("theme-toggle").addEventListener("click", () => {
+      const cur = document.documentElement.getAttribute("data-theme") || "light";
+      applyTheme(cur === "dark" ? "light" : "dark");
+    });
     document.getElementById("btn-logout").addEventListener("click", logout);
     document.getElementById("brand-home").addEventListener("click", () => {
       if (state.user) navigate("lobby");

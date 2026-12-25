@@ -154,8 +154,7 @@
         <div class="card empty-state">
           ${ICONS.grid}
           <h3>Không có phiên đấu giá phù hợp</h3>
-          <p>${sessions.length === 0 ? (isAdmin ? "Hãy tạo phiên đấu giá đầu tiên để bắt đầu." : "Hiện chưa có phiên nào được Admin mở.") : "Thử thay đổi từ khóa hoặc bộ lọc trạng thái."}</p>
-          ${isAdmin && sessions.length === 0 ? `<button class="btn btn-cta" type="button" id="empty-create">${ICONS.plus} Tạo phiên</button>` : ""}
+          <p>${sessions.length === 0 ? (isAdmin ? "Hãy bấm nút \"Tạo phiên mới\" ở góc trên để bắt đầu." : "Hiện chưa có phiên nào được Admin mở.") : "Thử thay đổi từ khóa hoặc bộ lọc trạng thái."}</p>
         </div>
       ` : `
         <div class="session-grid">
@@ -165,7 +164,7 @@
     `;
 
     root.querySelector("#lobby-refresh").addEventListener("click", () => renderLobbyScreen(root, App, false));
-    const createBtn = root.querySelector("#lobby-create") || root.querySelector("#empty-create");
+    const createBtn = root.querySelector("#lobby-create");
     if (createBtn) createBtn.addEventListener("click", () => App.navigate("admin-create"));
 
     root.querySelectorAll(".filter-pill").forEach((pill) => {

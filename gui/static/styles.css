@@ -1034,3 +1034,135 @@ tbody tr:hover td { background: var(--surface-2); }
     transition-duration: 0.01ms !important;
   }
 }
+
+/* ===================== Dark Mode (OLED Slate / Royal Blue) ===================== */
+:root[data-theme="dark"] {
+  --bg: #070B14;
+  --bg-accent: radial-gradient(circle at 12% 0%, rgba(59, 130, 246, 0.14), transparent 40%),
+               radial-gradient(circle at 92% 10%, rgba(245, 158, 11, 0.10), transparent 34%),
+               radial-gradient(circle at 50% 100%, rgba(37, 99, 235, 0.08), transparent 46%);
+  --surface: #0F172A;
+  --surface-2: #162036;
+  --surface-3: #1E2B45;
+  --border: #263552;
+  --border-strong: #374B73;
+  --text: #F1F5F9;
+  --text-soft: #CBD5E1;
+  --text-muted: #94A3B8;
+
+  --primary: #3B82F6;
+  --primary-hover: #60A5FA;
+  --primary-soft: rgba(59, 130, 246, 0.16);
+  --cta: #F59E0B;
+  --cta-hover: #FBBF24;
+  --cta-text: #090D16;
+  --cta-soft: rgba(245, 158, 11, 0.16);
+
+  --success: #10B981;
+  --success-soft: rgba(16, 185, 129, 0.16);
+  --warning: #F59E0B;
+  --warning-soft: rgba(245, 158, 11, 0.16);
+  --danger: #EF4444;
+  --danger-hover: #F87171;
+  --danger-soft: rgba(239, 68, 68, 0.16);
+  --vip: #FBBF24;
+  --vip-soft: rgba(251, 191, 36, 0.16);
+
+  --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.35);
+  --shadow-md: 0 12px 32px rgba(0, 0, 0, 0.45);
+  --shadow-lg: 0 20px 48px rgba(0, 0, 0, 0.52);
+  --scrim: rgba(2, 6, 23, 0.72);
+  --focus-ring: 0 0 0 3px rgba(59, 130, 246, 0.42);
+}
+
+[data-theme="dark"] .app-header {
+  background: rgba(15, 23, 42, 0.90);
+}
+
+[data-theme="dark"] .auth-showcase {
+  border-color: #263552;
+  background: linear-gradient(155deg, #0F172A 0%, #131F38 56%, #1B1D2A 100%);
+}
+
+[data-theme="dark"] .auth-headline,
+[data-theme="dark"] .auth-feature-card strong,
+[data-theme="dark"] .auth-card-head h2 {
+  color: #F8FAFC;
+}
+
+[data-theme="dark"] .auth-feature-card {
+  background: rgba(22, 32, 54, 0.85);
+  border-color: rgba(55, 75, 115, 0.65);
+}
+
+[data-theme="dark"] .auth-feature-icon.blue { background: rgba(59, 130, 246, 0.18); color: #60A5FA; }
+[data-theme="dark"] .auth-feature-icon.amber { background: rgba(245, 158, 11, 0.18); color: #FBBF24; }
+[data-theme="dark"] .auth-feature-icon.emerald { background: rgba(16, 185, 129, 0.18); color: #34D399; }
+
+[data-theme="dark"] .auth-conn-panel,
+[data-theme="dark"] .auth-card {
+  background: var(--surface);
+  border-color: var(--border);
+}
+
+[data-theme="dark"] .seg-tab.active {
+  background: var(--surface);
+  color: var(--text);
+}
+
+[data-theme="dark"] .input,
+[data-theme="dark"] .select,
+[data-theme="dark"] .textarea {
+  background: var(--surface-2);
+  border-color: var(--border);
+  color: var(--text);
+}
+[data-theme="dark"] .input:hover,
+[data-theme="dark"] .select:hover,
+[data-theme="dark"] .textarea:hover {
+  border-color: var(--border-strong);
+}
+
+[data-theme="dark"] .form-alert {
+  background: rgba(239, 68, 68, 0.14);
+  border-color: rgba(248, 113, 113, 0.40);
+  color: #FCA5A5;
+}
+
+[data-theme="dark"] .banner-warning {
+  background: rgba(245, 158, 11, 0.14);
+  border-color: rgba(251, 191, 36, 0.42);
+  color: #FDE68A;
+}
+[data-theme="dark"] .banner-danger {
+  background: rgba(239, 68, 68, 0.14);
+  border-color: rgba(248, 113, 113, 0.42);
+  color: #FECACA;
+}
+[data-theme="dark"] .banner-info {
+  background: rgba(59, 130, 246, 0.14);
+  border-color: rgba(96, 165, 250, 0.42);
+  color: #BFDBFE;
+}
+
+[data-theme="dark"] .telemetry-box.highlight {
+  border-color: rgba(245, 158, 11, 0.45);
+  background: rgba(245, 158, 11, 0.14);
+}
+[data-theme="dark"] .telemetry-box.warn-pulse {
+  border-color: rgba(239, 68, 68, 0.60);
+  background: rgba(239, 68, 68, 0.14);
+}
+
+[data-theme="dark"] .feed-item.outbid {
+  border-color: rgba(245, 158, 11, 0.45);
+  background: rgba(245, 158, 11, 0.12);
+}
+[data-theme="dark"] .feed-item.warn {
+  border-color: rgba(239, 68, 68, 0.45);
+  background: rgba(239, 68, 68, 0.12);
+}
+[data-theme="dark"] .feed-item.ended {
+  border-color: rgba(16, 185, 129, 0.45);
+  background: rgba(16, 185, 129, 0.12);
+}

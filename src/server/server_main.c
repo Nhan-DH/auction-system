@@ -104,10 +104,10 @@ static void dispatch_line(Conn *c, char *line, long long now_epoch) {
     char *cmd = strsep(&p, "\t");
     if (!cmd || cmd[0] == '\0') return;
 
-    /* Heartbeat giữ kết nối: PING -> PONG */
+    /* Heartbeat giữ kết nối: PING -> PONG (tách riêng file 02_server_heartbeat.log) */
     if (strcmp(cmd, "PING") == 0) {
         if (log_is_verbose()) {
-            log_msg("NET", "[%s:%d] PING->PONG", c->ip, c->port);
+            log_heartbeat("NET", "[%s:%d] PING->PONG", c->ip, c->port);
         }
         if (send_line(c->fd, "PONG") != 0) {
             disconnect_conn(c, "send_failed");
@@ -280,7 +280,7 @@ int main(int argc, char **argv) {
     sigaction(SIGINT, &sa, NULL);
     sigaction(SIGTERM, &sa, NULL);
 
-    log_init("server", 0, verbose);
+    log_init_server(port, verbose);
     if (db_init(db_path, now_epoch_ms()) != 0) {
         log_close();
         return 1;
