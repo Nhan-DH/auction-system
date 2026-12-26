@@ -270,15 +270,33 @@ def test_full_flow():
         bob.send("JOIN\t3")
         assert bob.recv_expect("OK\tJOIN\t3\tBIDDER\t")
 
-        # BID, ERR 422 min price, OUTBID, removed UNDO returns 400
+        # BID, leader LEAVE/switch blocked (409), ERR 422 min price, OUTBID, leave+rejoin FEED sync, UNDO returns 400
         alice.send("BID\t3\t10000000")
         assert alice.recv_expect("OK\tBID\t3\t10000000")
+        alice.send("LEAVE")
+        assert alice.recv_expect("ERR\tLEAVE\t409\t")
+        alice.send("JOIN\t4")
+        assert alice.recv_expect("ERR\tJOIN\t409\t")
+
         bob.send("BID\t3\t10000000")
         err422 = bob.recv_expect("ERR\tBID\t422\t")
         assert "11000000" in err422
         bob.send("BID\t3\t12000000")
         assert bob.recv_expect("OK\tBID\t3\t12000000")
         assert alice.recv_expect("EVT\tOUTBID\t3\t12000000\tbob")
+
+        # Outbid alice can now LEAVE and rejoin with full synced EVT FEED history
+        alice.send("LEAVE")
+        assert alice.recv_expect("OK\tLEAVE\t3")
+        alice.pending_events = [e for e in alice.pending_events if not e.startswith("EVT\tFEED\t3\t")]
+        alice.send("JOIN\t3")
+        assert alice.recv_expect("OK\tJOIN\t3\tBIDDER\t")
+        f1 = alice.recv_expect("EVT\tFEED\t3\t")
+        f2 = alice.recv_expect("EVT\tFEED\t3\t")
+        f3 = alice.recv_expect("EVT\tFEED\t3\t")
+        assert "\tOPENED\t-\t" in f1, f1
+        assert "\tBID\talice\t10000000" in f2, f2
+        assert "\tBID\tbob\t12000000" in f3, f3
         bob.send("UNDO\t3")
         assert bob.recv_expect("ERR\tUNDO\t400\t")
 

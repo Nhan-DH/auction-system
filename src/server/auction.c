@@ -126,6 +126,19 @@ int broadcast_room(int session_id, int except_user_id, const char *line) {
     return sent;
 }
 
+static void broadcast_feed(int sid, long long ts_ms, const char *ev,
+                           const char *uname, const char *detail) {
+    char clean_det[256];
+    snprintf(clean_det, sizeof(clean_det), "%s", detail ? detail : "");
+    sanitize_field(clean_det);
+
+    char line[512];
+    snprintf(line, sizeof(line), "EVT\tFEED\t%d\t%lld\t%s\t%s\t%s",
+             sid, ts_ms, ev ? ev : "-", (uname && uname[0]) ? uname : "-",
+             clean_det);
+    broadcast_room(sid, -1, line);
+}
+
 void send_room_state(int session_id, int target_fd, long long now_epoch) {
     Session *s = find_session(session_id);
     if (!s || target_fd < 0) return;
@@ -213,6 +226,10 @@ static int close_auction(Session *s, long long now_epoch,
     snprintf(line, sizeof(line), "EVT\tENDED\t%d\t%d\t%s\t%lld",
              s->id, (int)s->result, wname, final_price);
     int bcast = broadcast_room(s->id, -1, line);
+    if (has_winner && reason && strcmp(reason, "BUYNOW") == 0) {
+        broadcast_feed(s->id, now_epoch, "BUYNOW", wname, detail);
+    }
+    broadcast_feed(s->id, now_epoch, "ENDED", wname, detail);
 
     snprintf(line, sizeof(line), "EVT\tREFUND\t%d\t%lld",
              s->id, s->deposit_amount);
@@ -338,8 +355,13 @@ static void cmd_join(Conn *c, char *args, long long now_epoch) {
     Session *s = require_session(c, cmd, a[0], ST_ACTIVE, "Phien khong dang dien ra");
     if (!s) return;
 
-    /* Luat 1 phong cho Bidder; Spectator/Admin tu chuyen phong; cung sid thi idempotent */
+    /* Luat 1 phong cho Bidder; khoa chuyen phong neu dang giu gia cao nhat */
     if (u->room_id != -1 && u->room_id != s->id) {
+        Session *cur = find_session(u->room_id);
+        if (cur && cur->status == ST_ACTIVE && cur->leader_id == u->id) {
+            fail(c, cmd, 409, "Dang giu gia cao nhat, khong the sang phong khac");
+            return;
+        }
         if (can_bid(u->id, u->room_id, now_epoch, NULL)) {
             fail(c, cmd, 409, "Hay roi phong hien tai truoc");
             return;
@@ -359,6 +381,9 @@ static void cmd_join(Conn *c, char *args, long long now_epoch) {
         return;
     }
     send_room_state(s->id, c->fd, now_epoch);
+    if (c->fd >= 0 && db_send_room_feed(s->id, c->fd) != 0) {
+        disconnect_conn(c, "send_failed");
+    }
 }
 
 /* LEAVE */
@@ -373,6 +398,11 @@ static void cmd_leave(Conn *c, char *args) {
 
     if (u->room_id <= 0) {
         fail(c, cmd, 409, "Khong o trong phong nao");
+        return;
+    }
+    Session *cur = find_session(u->room_id);
+    if (cur && cur->status == ST_ACTIVE && cur->leader_id == u->id) {
+        fail(c, cmd, 409, "Dang giu gia cao nhat, khong the roi phong");
         return;
     }
     int old_sid = u->room_id;
@@ -442,6 +472,7 @@ static void cmd_bid(Conn *c, char *args, long long now_epoch) {
     int buynow_off = (was_buynow && !buy_now_avail(s));
 
     char detail[64];
+    char ext_det[64] = "";
     snprintf(detail, sizeof(detail), "%lld", amount);
     if (db_begin() != 0) {
         *s = s_bak;
@@ -451,7 +482,6 @@ static void cmd_bid(Conn *c, char *args, long long now_epoch) {
     int ok = (db_save_session(s) == 0 &&
               db_log(s->id, now_epoch, "BID", u->id, u->username, detail) == 0);
     if (ok && extended) {
-        char ext_det[64];
         snprintf(ext_det, sizeof(ext_det), "ext=%d end_ms=%lld",
                  s->extensions, s->end_ms);
         ok = (db_log(s->id, now_epoch, "EXTEND", u->id, u->username, ext_det) == 0);
@@ -471,6 +501,11 @@ static void cmd_bid(Conn *c, char *args, long long now_epoch) {
     char room_line[256];
     format_room_state(s, now_epoch, room_line, sizeof(room_line));
     int bcast = broadcast_room(s->id, -1, room_line);
+    broadcast_feed(s->id, now_epoch, "BID", u->username, detail);
+    if (extended)
+        broadcast_feed(s->id, now_epoch, "EXTEND", u->username, ext_det);
+    if (buynow_off)
+        broadcast_feed(s->id, now_epoch, "BUYNOW_OFF", u->username, detail);
 
     if (old_leader_id > 0 && old_leader_id != u->id) {
         char outbid_line[160];
@@ -643,13 +678,18 @@ void tick_auction(long long now_epoch) {
                 s->end_ms - now_epoch <= WARN_BEFORE_MS &&
                 now_epoch < s->end_ms) {
                 s->warned = 1;
-                if (db_save_session(s) != 0) {
+                if (db_begin() != 0 ||
+                    db_save_session(s) != 0 ||
+                    db_log(s->id, now_epoch, "WARN", -1, "-", "") != 0 ||
+                    db_commit() != 0) {
+                    db_rollback();
                     s->warned = 0;
                 } else {
                     char line[128];
                     snprintf(line, sizeof(line), "EVT\tWARN\t%d\t%lld\t%lld",
                              s->id, s->end_ms, now_epoch);
                     int bcast = broadcast_room(s->id, -1, line);
+                    broadcast_feed(s->id, now_epoch, "WARN", "-", "");
                     log_msg("ROOM", "sid=%d WARN end_ms=%lld bcast=%d",
                             s->id, s->end_ms, bcast);
                 }
