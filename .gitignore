@@ -19,7 +19,7 @@
 /auction_client
 /test_db
 /test_db_asan
-
+/data
 logs/
 .DS_Store
 *.dSYM/
