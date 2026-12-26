@@ -41,10 +41,13 @@ test-db: $(TEST_DB_SRC) $(SERVER_HDR)
 asan:
 	$(MAKE) clean && $(MAKE) all EXTRA_CFLAGS="-g -O1 -DDEMO_MODE -fsanitize=address,undefined"
 
+deps-ubuntu:
+	sudo apt update && sudo apt install -y build-essential libssl-dev libsqlite3-dev sqlite3 python3
+
 gui:
 	python3 gui/app.py
 
 clean:
 	rm -f auction_server auction_client test_db test_db_asan
 
-.PHONY: all demo test-db asan gui clean
+.PHONY: all demo test-db asan deps-ubuntu gui clean

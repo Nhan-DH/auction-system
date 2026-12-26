@@ -18,8 +18,8 @@ static FILE *g_log_fp = NULL;
 static FILE *g_hb_fp = NULL;
 static FILE *g_console_fp = NULL;
 static int g_verbose = 0;
-static char g_log_path[512] = "";
-static char g_hb_path[512] = "";
+static char g_log_path[640] = "";
+static char g_hb_path[640] = "";
 
 static int ensure_dir(const char *path) {
     if (mkdir(path, 0755) != 0 && errno != EEXIST) {
@@ -54,7 +54,7 @@ static void format_log_header(char *header, size_t header_sz, const char *tag) {
     localtime_r(&ts.tv_sec, &tmv);
 
     snprintf(header, header_sz, "[%02d:%02d:%02d.%03ld] [%s] ",
-             tmv.tm_hour, tmv.tm_min, tmv.tm_sec, ts.tv_nsec / 1000000L,
+             tmv.tm_hour, tmv.tm_min, tmv.tm_sec, (long)(ts.tv_nsec / 1000000L),
              (tag && tag[0]) ? tag : "LOG");
 }
 
@@ -141,7 +141,9 @@ int log_init_server(int port, int verbose) {
     char latest_link[128];
     snprintf(latest_link, sizeof(latest_link), "%s/latest", DEFAULT_LOG_DIR);
     unlink(latest_link);
-    (void)symlink(run_name, latest_link);
+    if (symlink(run_name, latest_link) != 0) {
+        /* bo qua neu he tep khong ho tro symlink */
+    }
 
     snprintf(g_log_path, sizeof(g_log_path), "%s/01_server_events.log", run_dir);
     snprintf(g_hb_path, sizeof(g_hb_path), "%s/02_server_heartbeat.log", run_dir);
@@ -206,7 +208,7 @@ int log_init_client(const char *host, int port, int verbose) {
 }
 
 void log_msg(const char *tag, const char *fmt, ...) {
-    char header[64];
+    char header[128];
     format_log_header(header, sizeof(header), tag);
 
     char body[1024];
@@ -236,7 +238,7 @@ void log_heartbeat(const char *tag, const char *fmt, ...) {
         if (!g_hb_fp) return;
     }
 
-    char header[64];
+    char header[128];
     format_log_header(header, sizeof(header), tag);
 
     char body[512];

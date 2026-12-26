@@ -86,7 +86,8 @@ int sha256_hex(const char *input, char out_hex[65]) {
     unsigned char digest[EVP_MAX_MD_SIZE];
     unsigned int digest_len = 0;
 
-    if (EVP_Digest(input, strlen(input), digest, &digest_len, EVP_sha256(), NULL) != 1) {
+    if (EVP_Digest(input, strlen(input), digest, &digest_len, EVP_sha256(), NULL) != 1 ||
+        digest_len > 32) {
         return -1;
     }
     static const char hex[] = "0123456789abcdef";
