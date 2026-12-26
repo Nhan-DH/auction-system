@@ -18,6 +18,7 @@
 #define PASS_MAX_LEN  128   /* Tránh tràn buffer combined[256] trong hash_password() */
 
 /* Tách chuỗi tham số theo '\t' bằng strsep() (giữ cả trường rỗng). */
+/* Trả về số trường đã tách; nếu vượt giới hạn, trả max + 1 để caller từ chối lệnh. */
 static int split_args(char *args, char *out[], int max) {
     int n = 0;
     if (!args) return 0;
@@ -31,6 +32,7 @@ static int split_args(char *args, char *out[], int max) {
 }
 
 /* Theo HW6/code/common.c valid_alnum(): username 3..31 ký tự, chỉ gồm chữ, số và '_' */
+/* Kiểm tra độ dài trước khi duyệt và từ chối ngay ký tự không thuộc tập cho phép. */
 static int valid_username(const char *s) {
     size_t len = strlen(s);
     if (len < 3 || len > 31) return 0;
@@ -44,25 +46,30 @@ static int valid_username(const char *s) {
     return 1;
 }
 
+/* Kiểm tra tính hợp lệ của chỉ số kết nối trước khi truy cập mảng g_conns. */
 static int is_online(const User *u) {
     return u->conn_idx >= 0 && u->conn_idx < MAX_CLIENTS &&
            g_conns[u->conn_idx].fd >= 0;
 }
 
+/* Gửi lỗi giao thức cho client; nếu lần gửi thất bại, ngắt kết nối không còn dùng được. */
 static void fail(Conn *c, const char *cmd, int code, const char *msg) {
     if (reply_err(c->fd, cmd, code, msg) != 0) {
         disconnect_conn(c, "send_failed");
     }
 }
 
+/* Chỉ kiểm tra số điện thoại không rỗng và vừa bộ đệm; không kiểm tra định dạng chữ số. */
 static int valid_phone(const char *s) {
     return s[0] != '\0' && strlen(s) < sizeof(((User *)0)->phone);
 }
 
+/* Kiểm tra email có '@', không rỗng và vừa bộ đệm; không xác minh đầy đủ cú pháp email. */
 static int valid_email(const char *s) {
     return s[0] != '\0' && strchr(s, '@') && strlen(s) < sizeof(((User *)0)->email);
 }
 
+/* Tra cứu user_id của kết nối; trả NULL và gửi lỗi 403 nếu phiên chưa đăng nhập hợp lệ. */
 static User *require_login(Conn *c, const char *cmd) {
     User *u = (c->user_id > 0) ? find_user(c->user_id) : NULL;
     if (!u) fail(c, cmd, 403, "Chua dang nhap");
@@ -70,6 +77,7 @@ static User *require_login(Conn *c, const char *cmd) {
 }
 
 /* REGISTER\t<user>\t<pass>\t<phone>\t<email> */
+/* Kiểm tra quyền, số trường, giới hạn và dữ liệu trùng; băm mật khẩu, lưu DB rồi cập nhật RAM. */
 static void cmd_register(Conn *c, char *args, long long now_epoch) {
     const char *cmd = "REGISTER";
     if (c->user_id > 0) {
@@ -144,6 +152,7 @@ static void cmd_register(Conn *c, char *args, long long now_epoch) {
 }
 
 /* LOGIN\t<user>\t<pass> */
+/* Xác thực thông tin, đá phiên cũ nếu có, phục hồi phòng đang chạy và gửi thông báo nhận giải còn hạn. */
 static void cmd_login(Conn *c, char *args, long long now_epoch) {
     const char *cmd = "LOGIN";
     if (c->user_id > 0) {
@@ -207,6 +216,7 @@ static void cmd_login(Conn *c, char *args, long long now_epoch) {
 }
 
 /* LOGOUT */
+/* Xóa user và phòng khỏi kết nối hiện tại nhưng không xóa tài khoản hay dữ liệu đấu giá. */
 static void cmd_logout(Conn *c, char *args) {
     const char *cmd = "LOGOUT";
     User *u = require_login(c, cmd);
@@ -227,6 +237,7 @@ static void cmd_logout(Conn *c, char *args) {
 }
 
 /* USERS (chỉ Admin): ITEM\tUSERS\t... từng dòng, kết thúc OK\tUSERS\t<count> */
+/* Gửi trạng thái, hạng, điểm, vi phạm và trạng thái trực tuyến của từng tài khoản. */
 static void cmd_users(Conn *c, char *args) {
     const char *cmd = "USERS";
     User *me = find_user(c->user_id);
@@ -256,6 +267,7 @@ static void cmd_users(Conn *c, char *args) {
 }
 
 /* PROFILE */
+/* Trả thông tin cá nhân và trạng thái tài khoản hiện tại theo thứ tự trường của giao thức. */
 static void cmd_profile(Conn *c, char *args) {
     const char *cmd = "PROFILE";
     User *u = require_login(c, cmd);
@@ -273,6 +285,7 @@ static void cmd_profile(Conn *c, char *args) {
 }
 
 /* UPDATE\t<phone>\t<email> */
+/* Kiểm tra đăng nhập, định dạng cơ bản và tính duy nhất; khôi phục bản sao nếu lưu DB thất bại. */
 static void cmd_update(Conn *c, char *args, long long now_epoch) {
     const char *cmd = "UPDATE";
     User *u = require_login(c, cmd);
@@ -321,6 +334,7 @@ static void cmd_update(Conn *c, char *args, long long now_epoch) {
 }
 
 /* PASSWD\t<old>\t<new> */
+/* Xác thực mật khẩu cũ, kiểm tra độ dài mật khẩu mới và hoàn tác hash trong RAM nếu lưu DB lỗi. */
 static void cmd_passwd(Conn *c, char *args, long long now_epoch) {
     const char *cmd = "PASSWD";
     User *u = require_login(c, cmd);
@@ -357,6 +371,7 @@ static void cmd_passwd(Conn *c, char *args, long long now_epoch) {
     }
 }
 
+/* Định tuyến lệnh xác thực đến handler tương ứng; trả 1 nếu đã xử lý, 0 nếu lệnh thuộc module khác. */
 int handle_auth_cmd(Conn *c, const char *cmd, char *args, long long now_epoch) {
     if (strcmp(cmd, "REGISTER") == 0)     cmd_register(c, args, now_epoch);
     else if (strcmp(cmd, "LOGIN") == 0)   cmd_login(c, args, now_epoch);

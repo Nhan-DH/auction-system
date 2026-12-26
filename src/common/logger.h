@@ -2,31 +2,32 @@
 #ifndef LOGGER_H
 #define LOGGER_H
 
-/* Mo tep log don le (giu tuong thich cho unit test, vd test_db.c). */
+/* Khởi tạo một tệp log đơn, dùng chung cho ứng dụng và các bài kiểm thử. */
 int log_init(const char *prefix, int to_stderr, int verbose);
 
-/* Server: tao thu muc rieng logs/run_YYYYMMDD_HHMMSS_port<port>/
- *   - 01_server_events.log     (su kien nghiep vu + stdout _IOLBF)
- *   - 02_server_heartbeat.log  (chi PING->PONG, mo khi co ban ghi dau tien)
- *   - clients/                 (chua log cac client cung may ket noi toi port)
- * Dong thoi cap nhat logs/.current_run_port<port> va symlink logs/latest. */
+/* Khởi tạo log server trong thư mục riêng theo thời điểm chạy và cổng.
+ * Tách sự kiện, heartbeat và log client; đồng thời cập nhật đường dẫn lần chạy gần nhất. */
 int log_init_server(int port, int verbose);
 
-/* Client: neu co logs/.current_run_port<port> hop le thi luu vao <run_dir>/clients/;
- * nguoc lai (may LAN khac) luu vao logs/clients_lan/.
- * Console chi ghi stderr (KHONG ghi vao stdout cua client de tranh hong pipe GUI). */
+/* Khởi tạo log client trong thư mục của server cùng máy hoặc logs/clients_lan.
+ * Ghi console vào stderr để không làm lẫn giao thức stdout của GUI. */
 int log_init_client(const char *host, int port, int verbose);
 
-/* Ghi 1 dong log dang: [HH:MM:SS.mmm] [TAG] <msg>\n va fflush ngay. */
+/* Ghi log có thời gian và nhãn; đẩy nội dung ra console và tệp ngay lập tức. */
 void log_msg(const char *tag, const char *fmt, ...)
     __attribute__((format(printf, 2, 3)));
 
-/* Ghi heartbeat (PING/PONG) vao tep .heartbeat.log rieng, KHONG lam roi log chinh/console. */
+/* Ghi heartbeat PING/PONG vào tệp riêng, không làm lẫn log sự kiện hoặc console. */
 void log_heartbeat(const char *tag, const char *fmt, ...)
     __attribute__((format(printf, 2, 3)));
 
+/* Cho biết chế độ ghi log chi tiết có đang được bật hay không. */
 int log_is_verbose(void);
+
+/* Trả về đường dẫn tệp log chính của lần chạy hiện tại. */
 const char *log_file_path(void);
+
+/* Đẩy dữ liệu còn lại và đóng các tệp log đang mở. */
 void log_close(void);
 
 #endif

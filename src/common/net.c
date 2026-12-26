@@ -22,7 +22,7 @@
 #define MSG_NOSIGNAL 0 /* macOS: ket hop signal(SIGPIPE, SIG_IGN) */
 #endif
 
-/* Theo Nhan HW6/code/common.c: gui du byte, xu ly EINTR */
+/* Gửi đủ số byte yêu cầu; thử lại nếu send() bị ngắt bởi EINTR. */
 int send_all(int fd, const char *s, size_t len) {
     if (fd < 0) return -1;
     size_t sent = 0;
@@ -38,6 +38,7 @@ int send_all(int fd, const char *s, size_t len) {
     return 0;
 }
 
+/* Gửi một dòng qua socket và tự thêm ký tự xuống dòng nếu còn thiếu. */
 int send_line(int fd, const char *line) {
     if (fd < 0 || !line) return -1;
     size_t len = strlen(line);
@@ -48,20 +49,21 @@ int send_line(int fd, const char *line) {
     return 0;
 }
 
-/* Dong ho wall-clock Unix epoch ms: lich phien, luu SQLite, dong bo client */
+/* Lấy thời gian thực Unix tính bằng mili giây để lưu lịch phiên và đồng bộ client. */
 long long now_epoch_ms(void) {
     struct timespec ts;
     clock_gettime(CLOCK_REALTIME, &ts);
     return (long long)ts.tv_sec * 1000LL + (long long)(ts.tv_nsec / 1000000LL);
 }
 
-/* Dong ho don dieu ms: PING 10s, IDLE_TIMEOUT 30s (khong nhay khi NTP chinh gio) */
+/* Lấy đồng hồ đơn điệu bằng mili giây để đo timeout mà không bị chỉnh giờ hệ thống ảnh hưởng. */
 long long now_mono_ms(void) {
     struct timespec ts;
     clock_gettime(CLOCK_MONOTONIC, &ts);
     return (long long)ts.tv_sec * 1000LL + (long long)(ts.tv_nsec / 1000000LL);
 }
 
+/* Loại bỏ ký tự xuống dòng ở cuối chuỗi nhận từ giao thức. */
 void trim_line(char *s) {
     if (!s) return;
     size_t len = strlen(s);
@@ -70,6 +72,7 @@ void trim_line(char *s) {
     }
 }
 
+/* Thay tab và ký tự xuống dòng để trường dữ liệu không phá vỡ giao thức dạng dòng. */
 void sanitize_field(char *s) {
     if (!s) return;
     for (; *s; s++) {
@@ -79,6 +82,7 @@ void sanitize_field(char *s) {
     }
 }
 
+/* Phân tích chuỗi số nguyên 64 bit và từ chối đầu vào rỗng hoặc có ký tự thừa. */
 int parse_ll(const char *s, long long *out) {
     if (!s || !out || s[0] == '\0') return -1;
     errno = 0;
@@ -89,6 +93,7 @@ int parse_ll(const char *s, long long *out) {
     return 0;
 }
 
+/* Phân tích số nguyên và kiểm tra giá trị nằm trong miền cho phép. */
 int parse_int_range(const char *s, int min_v, int max_v, int *out) {
     long long v = 0;
     if (parse_ll(s, &v) != 0) return -1;
@@ -97,7 +102,7 @@ int parse_int_range(const char *s, int min_v, int max_v, int *out) {
     return 0;
 }
 
-/* Liet ke cac dia chi IPv4 LAN dang UP de in ra luc khoi dong server */
+/* Liệt kê địa chỉ IPv4 đang hoạt động, bỏ qua loopback, để hiển thị khi server khởi động. */
 void print_lan_ips(char *out, size_t out_sz) {
     if (!out || out_sz == 0) return;
     out[0] = '\0';

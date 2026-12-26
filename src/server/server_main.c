@@ -34,12 +34,14 @@ int  g_active_clients = 0;
 /* Cờ dừng vòng lặp chính, an toàn với signal handler (SIGINT / SIGTERM) */
 static volatile sig_atomic_t g_server_running = 1;
 
+/* Signal handler chỉ đổi cờ an toàn với tín hiệu; main sẽ đóng socket và DB sau vòng lặp. */
 static void stop_server(int sig) {
     (void)sig;
     g_server_running = 0;
 }
 
 /* Gửi phản hồi thành công theo định dạng: OK\t<cmd>[\t<payload>]\n */
+/* Định dạng payload tùy chọn rồi gửi như một dòng giao thức hoàn chỉnh qua send_line(). */
 int reply_ok(int fd, const char *cmd, const char *fmt, ...) {
     char payload[2048];
     payload[0] = '\0';
@@ -60,6 +62,7 @@ int reply_ok(int fd, const char *cmd, const char *fmt, ...) {
 }
 
 /* Gửi phản hồi lỗi theo định dạng: ERR\t<cmd>\t<code>\t<msg>\n */
+/* Sao chép và làm sạch thông báo để tab/newline không phá cấu trúc phản hồi gửi về client. */
 int reply_err(int fd, const char *cmd, int code, const char *msg) {
     char clean[512];
     snprintf(clean, sizeof(clean), "%s", msg ? msg : "Loi");
@@ -71,6 +74,7 @@ int reply_err(int fd, const char *cmd, int code, const char *msg) {
 }
 
 /* Đóng kết nối client, gỡ liên kết user->conn_idx nhưng giữ nguyên room_id để reconnect */
+/* Chỉ gỡ liên kết nếu user vẫn trỏ đúng slot này; sau đó đóng fd và đặt slot về trạng thái trống. */
 void disconnect_conn(Conn *c, const char *reason) {
     if (!c || c->fd < 0) return;
     log_msg("NET", "[%s:%d] Client disconnected (fd=%d reason=%s)",
@@ -89,6 +93,7 @@ void disconnect_conn(Conn *c, const char *reason) {
 }
 
 /* Ngắt các kết nối im lặng > IDLE_TIMEOUT_MS (30s) theo đồng hồ monotonic */
+/* Duyệt các kết nối đang hoạt động, so thời điểm nhận dữ liệu gần nhất và dùng chung hàm ngắt. */
 static void tick_idle(long long now_mono) {
     for (int i = 0; i < MAX_CLIENTS; i++) {
         if (g_conns[i].fd >= 0 &&
@@ -99,6 +104,7 @@ static void tick_idle(long long now_mono) {
 }
 
 /* Tách tên lệnh đầu tiên bằng '\t' và chuyển tiếp tới module xử lý tương ứng */
+/* Xử lý PING tại server; các lệnh còn lại lần lượt được chuyển cho auth, lobby rồi auction. */
 static void dispatch_line(Conn *c, char *line, long long now_epoch) {
     char *p = line;
     char *cmd = strsep(&p, "\t");
@@ -125,6 +131,7 @@ static void dispatch_line(Conn *c, char *line, long long now_epoch) {
 }
 
 /* Đọc dữ liệu TCP từ client, ghép dòng theo '\n' bằng memchr() + memmove() */
+/* Giữ dữ liệu chưa đủ dòng trong Conn; xử lý mọi dòng đã hoàn tất trong cùng một lần recv(). */
 static void on_readable(Conn *c, long long now_epoch, long long now_mono) {
     ssize_t n = recv(c->fd, c->in + c->in_len,
                      (size_t)(IN_BUF_SIZE - c->in_len), 0);
@@ -173,6 +180,7 @@ static void on_readable(Conn *c, long long now_epoch, long long now_mono) {
 }
 
 /* Đặt cfd về blocking + timeout gửi + TCP_NODELAY (tránh macOS kế thừa O_NONBLOCK) */
+/* Socket nghe vẫn non-blocking; socket client được cấu hình riêng trước khi gửi phản hồi. */
 static void configure_conn_socket(int cfd) {
     int off = 0, on = 1;
     ioctl(cfd, FIONBIO, &off);
@@ -182,6 +190,7 @@ static void configure_conn_socket(int cfd) {
 }
 
 /* Chấp nhận hết các kết nối đang chờ trong hàng đợi của listenfd (non-blocking) */
+/* Kiểm tra giới hạn fd/số client, tìm slot trống, lưu IP-cổng peer và tăng bộ đếm hoạt động. */
 static void accept_client(int listenfd, long long now_mono) {
     while (1) {
         struct sockaddr_in cli_addr;
@@ -240,10 +249,12 @@ static void accept_client(int listenfd, long long now_mono) {
     }
 }
 
+/* In cú pháp và các đối số tùy chọn khi tham số khởi chạy server không hợp lệ. */
 static void print_usage(const char *prog) {
     fprintf(stderr, "Usage: %s <port> [db_path] [-v]\n", prog);
 }
 
+/* Khởi tạo cấu hình, DB và TCP listener; chạy event loop rồi đóng toàn bộ tài nguyên khi dừng. */
 int main(int argc, char **argv) {
     int port = 0;
     if (argc < 2 || parse_int_range(argv[1], 1, 65535, &port) != 0) {

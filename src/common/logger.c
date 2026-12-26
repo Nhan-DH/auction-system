@@ -21,6 +21,7 @@ static int g_verbose = 0;
 static char g_log_path[640] = "";
 static char g_hb_path[640] = "";
 
+/* Tạo thư mục nếu chưa có; ghi lỗi khởi tạo vào stderr khi thất bại. */
 static int ensure_dir(const char *path) {
     if (mkdir(path, 0755) != 0 && errno != EEXIST) {
         fprintf(stderr, "[BOOT] ERR: mkdir(%s): %s\n", path, strerror(errno));
@@ -29,6 +30,7 @@ static int ensure_dir(const char *path) {
     return 0;
 }
 
+/* Chuyển tên host thành thành phần tên tệp an toàn, thay ký tự khác bằng '_'. */
 static void sanitize_token(const char *src, char *dst, size_t dst_sz) {
     if (dst_sz == 0) return;
     if (!src || src[0] == '\0') {
@@ -47,6 +49,7 @@ static void sanitize_token(const char *src, char *dst, size_t dst_sz) {
     dst[i] = '\0';
 }
 
+/* Tạo tiền tố thời gian và nhãn cho một dòng log. */
 static void format_log_header(char *header, size_t header_sz, const char *tag) {
     struct timespec ts;
     clock_gettime(CLOCK_REALTIME, &ts);
@@ -58,6 +61,7 @@ static void format_log_header(char *header, size_t header_sz, const char *tag) {
              (tag && tag[0]) ? tag : "LOG");
 }
 
+/* Mở tệp log chính đã được chọn trong g_log_path. */
 static int open_main_log(void) {
     g_log_fp = fopen(g_log_path, "w");
     if (!g_log_fp) {
@@ -69,6 +73,7 @@ static int open_main_log(void) {
     return 0;
 }
 
+/* Khởi tạo log thông thường, chọn console và tạo tên tệp theo thời điểm chạy. */
 int log_init(const char *prefix, int to_stderr, int verbose) {
     log_close();
     if (prefix == NULL || prefix[0] == '\0') {
@@ -101,6 +106,7 @@ int log_init(const char *prefix, int to_stderr, int verbose) {
     return open_main_log();
 }
 
+/* Tạo thư mục log riêng cho server, cùng các đường dẫn sự kiện và heartbeat. */
 int log_init_server(int port, int verbose) {
     log_close();
     g_verbose = verbose ? 1 : 0;
@@ -150,6 +156,7 @@ int log_init_server(int port, int verbose) {
     return open_main_log();
 }
 
+/* Chọn thư mục log cho client và giữ stdout sạch để truyền dữ liệu cho GUI. */
 int log_init_client(const char *host, int port, int verbose) {
     log_close();
     g_verbose = verbose ? 1 : 0;
@@ -207,6 +214,7 @@ int log_init_client(const char *host, int port, int verbose) {
     return open_main_log();
 }
 
+/* Định dạng một sự kiện rồi ghi đồng thời ra console và tệp log chính. */
 void log_msg(const char *tag, const char *fmt, ...) {
     char header[128];
     format_log_header(header, sizeof(header), tag);
@@ -231,6 +239,7 @@ void log_msg(const char *tag, const char *fmt, ...) {
     }
 }
 
+/* Ghi heartbeat vào tệp riêng; chỉ tạo tệp khi có heartbeat đầu tiên. */
 void log_heartbeat(const char *tag, const char *fmt, ...) {
     if (g_hb_path[0] == '\0') return;
     if (!g_hb_fp) {
@@ -253,14 +262,17 @@ void log_heartbeat(const char *tag, const char *fmt, ...) {
     fflush(g_hb_fp);
 }
 
+/* Trả về trạng thái bật/tắt chế độ log chi tiết. */
 int log_is_verbose(void) {
     return g_verbose;
 }
 
+/* Trả về đường dẫn tệp log chính hiện tại. */
 const char *log_file_path(void) {
     return g_log_path;
 }
 
+/* Đẩy dữ liệu còn lại và đóng tệp log sự kiện cùng tệp heartbeat. */
 void log_close(void) {
     if (g_log_fp) {
         fflush(g_log_fp);
