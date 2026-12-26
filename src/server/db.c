@@ -330,6 +330,49 @@ int db_send_logs(int sid, int fd) {
     return send_line(fd, line);
 }
 
+/* Gui dong bo toan bo dien bien cong khai cua phong (EVT\tFEED) cho client vua JOIN */
+int db_send_room_feed(int sid, int fd) {
+    if (!g_db || fd < 0) return -1;
+    const char *sql =
+        "SELECT ts_ms,event_type,username,detail FROM auction_logs"
+        " WHERE session_id=?"
+        "   AND event_type IN ('OPENED','BID','EXTEND','BUYNOW_OFF','WARN','BUYNOW','ENDED')"
+        " ORDER BY id ASC;";
+    sqlite3_stmt *st = NULL;
+    if (sqlite3_prepare_v2(g_db, sql, -1, &st, NULL) != SQLITE_OK) {
+        log_msg("DB", "ERR: db_send_room_feed(sid=%d): %s", sid, sqlite3_errmsg(g_db));
+        return -1;
+    }
+    sqlite3_bind_int(st, 1, sid);
+
+    char line[1024];
+    int rc;
+    while ((rc = sqlite3_step(st)) == SQLITE_ROW) {
+        long long ts_ms = sqlite3_column_int64(st, 0);
+        char ev[32], uname[32], detail[512];
+        copy_col(st, 1, ev, sizeof(ev));
+        copy_col(st, 2, uname, sizeof(uname));
+        copy_col(st, 3, detail, sizeof(detail));
+        sanitize_field(ev);
+        sanitize_field(uname);
+        sanitize_field(detail);
+
+        snprintf(line, sizeof(line), "EVT\tFEED\t%d\t%lld\t%s\t%s\t%s",
+                 sid, ts_ms, ev, uname[0] ? uname : "-", detail);
+        if (send_line(fd, line) != 0) {
+            sqlite3_finalize(st);
+            return -1;
+        }
+    }
+    sqlite3_finalize(st);
+    if (rc != SQLITE_DONE) {
+        log_msg("DB", "ERR: db_send_room_feed step(sid=%d): %s",
+                sid, sqlite3_errmsg(g_db));
+        return -1;
+    }
+    return 0;
+}
+
 static int load_all_tables(void) {
     sqlite3_stmt *st = NULL;
 

@@ -338,7 +338,7 @@
       <div class="page-header">
         <div>
           <h1 class="page-title">Hồ sơ tài khoản</h1>
-          <p class="page-subtitle">Quản lý thông tin liên hệ, mật khẩu, hạng thành viên và trạng thái vi phạm.</p>
+          <p class="page-subtitle">${prof.role === 1 ? "Quản lý thông tin liên hệ và mật khẩu tài khoản quản trị." : "Quản lý thông tin liên hệ, mật khẩu, hạng thành viên và trạng thái vi phạm."}</p>
         </div>
         <button class="btn" type="button" id="prof-refresh">${ICONS.refresh} Làm mới</button>
       </div>
@@ -360,8 +360,10 @@
           <div class="kv-list">
             <div><span class="kv-k">Số điện thoại</span><span class="kv-v num">${escapeHtml(prof.phone)}</span></div>
             <div><span class="kv-k">Email</span><span class="kv-v">${escapeHtml(prof.email)}</span></div>
-            <div><span class="kv-k">Điểm tích lũy</span><span class="kv-v num">${fmtPoints(prof.points)}</span></div>
-            <div><span class="kv-k">Điểm vi phạm</span><span class="kv-v num">${prof.violations} / 2</span></div>
+            ${prof.role === 0 ? `
+              <div><span class="kv-k">Điểm tích lũy</span><span class="kv-v num">${fmtPoints(prof.points)}</span></div>
+              <div><span class="kv-k">Điểm vi phạm</span><span class="kv-v num">${prof.violations} / 2</span></div>
+            ` : ""}
           </div>
 
           ${prof.role === 0 ? `

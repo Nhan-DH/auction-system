@@ -19,6 +19,7 @@
     view: "auth",
     sessions: [],
     roomSnapshots: {},
+    roomFeeds: {},
     room: null,
     pendingWin: null,
     kickedReason: "",
@@ -44,10 +45,44 @@
     return new Date().toLocaleTimeString("vi-VN", { hour12: false });
   }
 
+  function formatFeedEvent(tsMs, evType, username, detail) {
+    const time = tsMs ? new Date(tsMs).toLocaleTimeString("vi-VN", { hour12: false }) : timeNowStr();
+    const who = username && username !== "-" ? username : "";
+    let text = `${evType} ${detail || ""}`.trim();
+    let kind = "";
+
+    if (evType === "OPENED") {
+      text = "Phiên đấu giá đã bắt đầu.";
+    } else if (evType === "BID") {
+      text = `${who || "Người dùng"} đặt giá ${fmtVnd(detail)}.`;
+    } else if (evType === "EXTEND") {
+      const m = String(detail || "").match(/ext=(\d+)/);
+      text = m
+        ? `Gia hạn chống bắn tỉa lần ${m[1]}/5 (+15 giây).`
+        : `Gia hạn chống bắn tỉa (+15 giây) sau lượt đặt của ${who || "người dùng"}.`;
+      kind = "warn";
+    } else if (evType === "BUYNOW_OFF") {
+      text = `Nút Mua ngay đã vô hiệu (giá đạt ${fmtVnd(detail)}).`;
+      kind = "warn";
+    } else if (evType === "WARN") {
+      text = "Cảnh báo 15 giây cuối!";
+      kind = "warn";
+    } else if (evType === "BUYNOW") {
+      text = `${who || "Người dùng"} bấm Mua ngay ở mức ${fmtVnd(detail)}.`;
+      kind = "ended";
+    } else if (evType === "ENDED") {
+      text = (!who || detail === "NO_BID")
+        ? "Phiên kết thúc — Không có người thắng."
+        : `Phiên kết thúc — Người thắng: ${who} (${fmtVnd(detail)}).`;
+      kind = "ended";
+    }
+    return { key: `${tsMs}|${evType}|${username}|${detail}`, time, text, kind };
+  }
+
   function pushRoomFeed(text, kind = "") {
     if (!state.room) return;
     state.room.feed.push({ time: timeNowStr(), text, kind });
-    if (state.room.feed.length > 100) state.room.feed.shift();
+    if (state.room.feed.length > 200) state.room.feed.shift();
   }
 
   function renderHeader() {
@@ -255,6 +290,26 @@
       if (state.view === "lobby") window.ViewsLobby.renderLobbyScreen(document.getElementById("view-root"), App, false);
       return;
     }
+    if (ev === "FEED") {
+      // FEED <sid> <ts_ms> <evType> <username> <detail>
+      const sid = Number(f[0]);
+      const tsMs = Number(f[1]);
+      const evType = f[2] || "";
+      const username = f[3] || "-";
+      const detail = f[4] || "";
+      const entry = formatFeedEvent(tsMs, evType, username, detail);
+      if (!state.roomFeeds[sid]) state.roomFeeds[sid] = [];
+      const list = state.roomFeeds[sid];
+      if (!list.some((it) => it.key === entry.key)) {
+        list.push(entry);
+        if (list.length > 200) list.shift();
+      }
+      if (state.room && state.room.sid === sid) {
+        state.room.feed = list;
+        if (state.view === "room") window.ViewsRoom.renderRoomScreen(document.getElementById("view-root"), App);
+      }
+      return;
+    }
     if (ev === "ROOM") {
       // ROOM <sid> <price> <leader_or_-> <end_ms> <server_time_ms> <extensions>
       const sid = Number(f[0]);
@@ -272,18 +327,11 @@
       };
       if (state.room && state.room.sid === sid) {
         const prevExt = state.room.extensions;
-        const prevPrice = state.room.price;
         state.room.price = price;
         state.room.leader = leader;
         state.room.end_ms = endMs;
         state.room.extensions = ext;
-        if (ext > prevExt) {
-          state.room.warned = false;
-          pushRoomFeed(`Gia hạn chống bắn tỉa lần ${ext}/5 (+15 giây).`, "warn");
-        }
-        if (leader !== "-" && price > 0 && price !== prevPrice) {
-          pushRoomFeed(`${leader} đặt giá ${fmtVnd(price)}.`);
-        }
+        if (ext > prevExt) state.room.warned = false;
         if (state.view === "room") window.ViewsRoom.renderRoomScreen(document.getElementById("view-root"), App);
       }
       return;
@@ -291,7 +339,6 @@
     if (ev === "OUTBID") {
       // OUTBID <sid> <new_price> <new_leader>
       const msg = `Bạn vừa bị ${f[2]} vượt giá tại phiên #${f[0]} (${fmtVnd(f[1])})!`;
-      pushRoomFeed(msg, "outbid");
       toast(msg, "warning", 5500);
       if (state.view === "room") window.ViewsRoom.renderRoomScreen(document.getElementById("view-root"), App);
       return;
@@ -302,7 +349,6 @@
       if (state.room && state.room.sid === Number(f[0])) {
         state.room.end_ms = Number(f[1]);
         state.room.warned = true;
-        pushRoomFeed("Cảnh báo 15 giây cuối!", "warn");
         if (state.view === "room") window.ViewsRoom.renderRoomScreen(document.getElementById("view-root"), App);
       }
       toast(`Phiên #${f[0]} chỉ còn ≤ 15 giây!`, "warning", 4500);
@@ -320,10 +366,6 @@
         state.room.winner = winner;
         state.room.final_price = finalPrice;
         state.room.warned = false;
-        pushRoomFeed(
-          winner !== "-" ? `Phiên kết thúc — Thắng: ${winner} (${fmtVnd(finalPrice)}).` : "Phiên kết thúc — Không có người thắng.",
-          "ended"
-        );
         if (state.view === "room") window.ViewsRoom.renderRoomScreen(document.getElementById("view-root"), App);
       }
       toast(`Phiên #${sid} đã kết thúc${winner !== "-" ? ` (${winner} — ${fmtVnd(finalPrice)})` : ""}.`, "info", 5500);
@@ -405,6 +447,7 @@
     state.user = null;
     state.room = null;
     state.roomSnapshots = {};
+    state.roomFeeds = {};
     state.pendingWin = null;
     state.view = "auth";
     refreshedUpcoming.clear();
@@ -456,6 +499,7 @@
     state.user = null;
     state.room = null;
     state.roomSnapshots = {};
+    state.roomFeeds = {};
     state.pendingWin = null;
     state.remindBanner = null;
     state.view = "auth";
@@ -465,6 +509,7 @@
   }
 
   async function joinRoom(sid) {
+    state.roomFeeds[sid] = [];
     const r = await cmd("JOIN", [sid]);
     if (!r.ok) {
       toast(`[${r.code}] ${r.message}`, "error");
@@ -477,10 +522,6 @@
     const initLeader = snap ? snap.leader : "-";
     const initEndMs = snap ? snap.end_ms : (meta ? meta.end_ms : 0);
     const initExt = snap ? snap.extensions : 0;
-    const initFeed = [{ time: timeNowStr(), text: `Đã vào phòng #${sid} (${r.fields[1]}).`, kind: "" }];
-    if (initLeader !== "-" && initPrice > 0) {
-      initFeed.push({ time: timeNowStr(), text: `${initLeader} đang dẫn đầu (${fmtVnd(initPrice)}).`, kind: "" });
-    }
     state.room = {
       sid: Number(r.fields[0]),
       role_str: r.fields[1],
@@ -500,7 +541,7 @@
       result: 0,
       winner: "-",
       final_price: 0,
-      feed: initFeed,
+      feed: state.roomFeeds[sid],
     };
     navigate("room");
     // Enrich product metadata silently from DETAIL
@@ -526,8 +567,12 @@
       return;
     }
     const r = await cmd("LEAVE");
-    if (!r.ok && r.code !== 409) {
-      toast(`[${r.code}] ${r.message}`, "error");
+    if (!r.ok) {
+      const alreadyLeft = r.code === 409 && /Khong o trong phong nao/i.test(r.message || "");
+      if (!alreadyLeft) {
+        toast(`[${r.code}] ${r.message}`, "error");
+        return;
+      }
     }
     state.room = null;
     navigate("lobby");

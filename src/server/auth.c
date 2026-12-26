@@ -226,7 +226,10 @@ static void cmd_logout(Conn *c, char *args) {
         return;
     }
 
-    u->room_id = -1;
+    Session *cur = (u->room_id > 0) ? find_session(u->room_id) : NULL;
+    if (!(cur && cur->status == ST_ACTIVE && cur->leader_id == u->id)) {
+        u->room_id = -1;
+    }
     u->conn_idx = -1;
     log_msg("AUTH", "[%s:%d] LOGOUT user=%s", c->ip, c->port, u->username);
     c->user_id = -1;

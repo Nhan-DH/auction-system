@@ -261,9 +261,9 @@
                     <td><strong>${escapeHtml(u.username)}</strong></td>
                     <td>${u.role === 1 ? '<span class="badge badge-primary">ADMIN</span>' : '<span class="badge badge-neutral">USER</span>'}</td>
                     <td>${u.role === 1 ? "—" : tierBadge(u.tier)}</td>
-                    <td class="num">${fmtPoints(u.points)}</td>
-                    <td class="num">${u.violations} / 2</td>
-                    <td>${locked ? `<span class="badge badge-danger">Còn <span class="timer" data-countdown-ms="${u.lock_until_ms}">${fmtCountdown(u.lock_until_ms)}</span></span>` : '<span class="helper">Không khóa</span>'}</td>
+                    <td class="num">${u.role === 1 ? "—" : fmtPoints(u.points)}</td>
+                    <td class="num">${u.role === 1 ? "—" : `${u.violations} / 2`}</td>
+                    <td>${u.role === 1 ? "—" : (locked ? `<span class="badge badge-danger">Còn <span class="timer" data-countdown-ms="${u.lock_until_ms}">${fmtCountdown(u.lock_until_ms)}</span></span>` : '<span class="helper">Không khóa</span>')}</td>
                     <td><span class="status-chip"><span class="dot ${u.online ? "online" : "offline"}"></span>${u.online ? "Online" : "Offline"}</span></td>
                   </tr>
                 `;

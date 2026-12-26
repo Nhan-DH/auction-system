@@ -51,7 +51,7 @@
       <div class="page-header" style="margin-bottom:14px;">
         <div>
           <div class="row-gap">
-            <button class="btn btn-sm" type="button" id="btn-leave">${ICONS.arrowLeft} Rời phòng</button>
+            <button class="btn btn-sm" type="button" id="btn-leave" ${isLeading && !room.ended ? 'disabled title="Đang giữ giá cao nhất, không thể rời phòng"' : ""}>${ICONS.arrowLeft} Rời phòng</button>
             <span class="session-code">Phiên #${room.sid}${room.code ? " · " + escapeHtml(room.code) : ""}</span>
             ${room.min_tier != null ? tierBadge(room.min_tier) : ""}
             <span class="badge ${isBidder ? "badge-success" : "badge-neutral"}">${isBidder ? "BIDDER" : "SPECTATOR (Chỉ xem)"}</span>
@@ -132,7 +132,7 @@
                   ${ICONS.gavel} Đặt giá
                 </button>
               </form>
-              ${isLeading ? `<div class="helper mt-12" style="color:var(--success);">Bạn đang dẫn đầu (không được tự tố giá thủ công; vẫn có thể bấm Mua ngay nếu khả dụng).</div>` : ""}
+              ${isLeading ? `<div class="helper mt-12" style="color:var(--success);">Bạn đang dẫn đầu — không được tự tố giá và không thể rời phòng cho đến khi có người vượt giá hoặc phiên kết thúc (vẫn có thể bấm Mua ngay nếu khả dụng).</div>` : ""}
               <div class="field-error" id="bid-err" style="margin-top:6px;"></div>
 
               ${room.buy_price > 0 ? `
@@ -210,7 +210,6 @@
           if (btn && App.state.room && !App.state.room.ended) btn.disabled = false;
           if (!r.ok) {
             errEl.textContent = `[${r.code}] ${r.message}`;
-            App.pushRoomFeed(`[${r.code}] ${r.message}`, "warn");
             toast(`[${r.code}] ${r.message}`, "error");
             if (r.code === 403 && App.state.room) {
               App.state.room.role_str = "SPECTATOR";
@@ -248,7 +247,6 @@
             const r = await App.cmd("BUYNOW", [room.sid]);
             if (!r.ok) {
               toast(`[${r.code}] ${r.message}`, "error");
-              App.pushRoomFeed(`[${r.code}] ${r.message}`, "warn");
               return;
             }
             toast(`Mua ngay thành công ở mức ${fmtVnd(r.fields[1])}!`, "success");

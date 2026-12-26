@@ -22,5 +22,6 @@ int  db_save_part(const Part *p);
 int  db_log(int sid, long long ts_ms, const char *ev,
             int uid, const char *uname, const char *detail);
 int  db_send_logs(int sid, int fd);
+int  db_send_room_feed(int sid, int fd);
 
 #endif

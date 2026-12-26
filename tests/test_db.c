@@ -121,7 +121,19 @@ static void test_crud_and_logs(long long now, int *active_sid, int *pending_sid,
     assert(strstr(buf, "ITEM\tLOG\t") != NULL);
     assert(strstr(buf, "\tBID\tan\t1100000\n") != NULL);
     assert(strstr(buf, "OK\tLOG\t1\n") != NULL);
-    printf("[PASS] CRUD (4 tables) + code_in_use + rollback + db_send_logs\n");
+
+    /* 5b. db_send_room_feed chi gui dien bien cong khai */
+    assert(socketpair(AF_UNIX, SOCK_STREAM, 0, sv) == 0);
+    assert(db_send_room_feed(s1.id, sv[0]) == 0);
+    close(sv[0]);
+    n = read(sv[1], buf, sizeof(buf) - 1);
+    close(sv[1]);
+    assert(n > 0);
+    buf[n] = '\0';
+    assert(strstr(buf, "EVT\tFEED\t") != NULL);
+    assert(strstr(buf, "\tBID\tan\t1100000\n") != NULL);
+    assert(strstr(buf, "will_rollback") == NULL);
+    printf("[PASS] CRUD (4 tables) + code_in_use + rollback + db_send_logs + db_send_room_feed\n");
 }
 
 static void test_recovery(long long now, int active_sid, int pending_sid,
