@@ -18,9 +18,7 @@
 
 #include <arpa/inet.h>
 #include <errno.h>
-#include <netdb.h>
 #include <netinet/in.h>
-#include <netinet/tcp.h>
 #include <signal.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -33,8 +31,6 @@
 
 /** @brief Cờ điều khiển vòng lặp chính; về 0 khi nhận `SIGINT` hoặc `SIGTERM`. */
 static volatile sig_atomic_t g_running = 1;
-/** @brief Cờ đánh dấu `SIGALRM` đã kích hoạt khi chờ `connect()` quá thời gian cho phép. */
-static volatile sig_atomic_t g_alarmed = 0;
 
 /**
  * @brief Xử lý tín hiệu dừng tiến trình (`SIGINT`, `SIGTERM`).
@@ -46,18 +42,6 @@ static void on_stop_signal(int sig) {
   /* Bỏ qua mã tín hiệu và chỉ gán sig_atomic_t (an toàn trong signal handler). */
   (void)sig;
   g_running = 0;
-}
-
-/**
- * @brief Xử lý tín hiệu hết giờ kết nối (`SIGALRM`).
- * @details Đặt cờ `g_alarmed = 1` để `connect_to_server()` phân biệt lỗi timeout
- * với các lỗi ngắt lời gọi hệ thống khác.
- * @param sig Mã tín hiệu POSIX nhận được (không sử dụng).
- */
-static void on_alarm(int sig) {
-  /* Bỏ qua mã tín hiệu và bật cờ timeout để caller kiểm tra sau khi connect() bị ngắt. */
-  (void)sig;
-  g_alarmed = 1;
 }
 
 /**
@@ -100,53 +84,39 @@ static void log_tx_verbose(const char *line) {
 }
 
 /**
- * @brief Phân giải địa chỉ IPv4/hostname và mở kết nối TCP tới server có giới hạn timeout.
+ * @brief Chuyển đổi địa chỉ IPv4 và mở kết nối TCP tới server.
  * @details
  * Quy trình triển khai:
- * 1. Thử phân giải trực tiếp địa chỉ IPv4 bằng `inet_pton()`; nếu không phải IP dạng số
- *    thì dự phòng bằng `getaddrinfo()` giới hạn `AF_INET` / `SOCK_STREAM`.
- * 2. Tạo socket TCP và kiểm tra `fd < FD_SETSIZE` để an toàn khi dùng với `fd_set`/`select()`.
- * 3. Đăng ký handler `SIGALRM` không bật `SA_RESTART`, đặt `alarm(CONNECT_TIMEOUT_SEC)`
- *    rồi gọi `connect()`; ngay sau đó hủy `alarm(0)` và khôi phục handler cũ.
- * 4. Nếu kết nối thành công, bật `TCP_NODELAY` (giảm độ trễ gói lệnh nhỏ) và đặt
- *    `SO_SNDTIMEO` theo `SEND_TIMEOUT_MS`.
- * @param host Chuỗi địa chỉ IPv4 hoặc tên miền của server.
- * @param port_str Chuỗi cổng dùng cho `getaddrinfo()`.
+ * 1. Đổi chuỗi `"localhost"` thành `"127.0.0.1"` để tiện chạy kiểm tra cục bộ.
+ * 2. Chuyển chuỗi địa chỉ IPv4 sang dạng nhị phân bằng `inet_pton()`, ghi lại
+ *    chuỗi IP chuẩn hóa vào `resolved_ip` bằng `inet_ntop()`.
+ * 3. Tạo socket TCP bằng `socket(AF_INET, SOCK_STREAM, 0)` và kiểm tra
+ *    `fd < FD_SETSIZE` để an toàn khi dùng với `fd_set`/`select()`.
+ * 4. Gọi `connect()` TCP blocking tiêu chuẩn tới server; nếu lỗi thì ghi log và đóng socket.
+ * @param host Chuỗi địa chỉ IPv4 của server (hoặc `"localhost"`).
  * @param port Số cổng TCP đã kiểm tra hợp lệ trong khoảng `[1, 65535]`.
- * @param[out] resolved_ip Bộ đệm nhận địa chỉ IPv4 đã phân giải ở dạng chuỗi.
- * @return Socket descriptor hợp lệ nếu thành công, `-1` nếu lỗi hoặc quá thời gian chờ.
+ * @param[out] resolved_ip Bộ đệm nhận địa chỉ IPv4 chuẩn dạng chuỗi.
+ * @return Socket descriptor hợp lệ nếu thành công, `-1` nếu địa chỉ sai hoặc kết nối thất bại.
  */
-static int connect_to_server(const char *host, const char *port_str, int port,
+static int connect_to_server(const char *host, int port,
                              char resolved_ip[INET_ADDRSTRLEN]) {
-  /* Bước 1: Khởi tạo cấu trúc địa chỉ IPv4 và chuyển cổng sang network byte order. */
+  /* Bước 1: Đổi nhanh "localhost" về IPv4 loopback "127.0.0.1". */
+  const char *ip_str = (strcmp(host, "localhost") == 0) ? "127.0.0.1" : host;
+
+  /* Khởi tạo cấu trúc địa chỉ IPv4 và chuyển cổng sang network byte order. */
   struct sockaddr_in addr;
   memset(&addr, 0, sizeof(addr));
   addr.sin_family = AF_INET;
   addr.sin_port = htons((uint16_t)port);
 
-  /* Ưu tiên parse trực tiếp nếu host là chuỗi IPv4; ngược lại dùng getaddrinfo(). */
-  if (inet_pton(AF_INET, host, &addr.sin_addr) == 1) {
-    inet_ntop(AF_INET, &addr.sin_addr, resolved_ip, INET_ADDRSTRLEN);
-  } else {
-    /* Giới hạn chỉ phân giải IPv4 TCP (AF_INET + SOCK_STREAM). */
-    struct addrinfo hints, *res = NULL;
-    memset(&hints, 0, sizeof(hints));
-    hints.ai_family = AF_INET;
-    hints.ai_socktype = SOCK_STREAM;
-
-    int gai = getaddrinfo(host, port_str, &hints, &res);
-    if (gai != 0 || !res) {
-      log_msg("CLIENT", "ERR: getaddrinfo(%s:%s): %s", host, port_str,
-              gai_strerror(gai));
-      return -1;
-    }
-    /* Lấy địa chỉ đầu tiên trả về, định dạng lại chuỗi IP để ghi log rồi giải phóng bộ nhớ. */
-    memcpy(&addr, res->ai_addr, sizeof(addr));
-    inet_ntop(AF_INET, &addr.sin_addr, resolved_ip, INET_ADDRSTRLEN);
-    freeaddrinfo(res);
+  /* Bước 2: Chuyển đổi chuỗi IPv4 bằng inet_pton(); từ chối ngay nếu không hợp lệ. */
+  if (inet_pton(AF_INET, ip_str, &addr.sin_addr) != 1) {
+    log_msg("CLIENT", "ERR: dia chi IPv4 khong hop le: %s", host);
+    return -1;
   }
+  inet_ntop(AF_INET, &addr.sin_addr, resolved_ip, INET_ADDRSTRLEN);
 
-  /* Bước 2: Tạo TCP socket và đảm bảo descriptor nằm trong giới hạn FD_SETSIZE của select(). */
+  /* Bước 3: Tạo TCP socket và đảm bảo descriptor nằm trong giới hạn FD_SETSIZE của select(). */
   int fd = socket(AF_INET, SOCK_STREAM, 0);
   if (fd < 0) {
     log_msg("CLIENT", "ERR: socket(): %s", strerror(errno));
@@ -158,40 +128,13 @@ static int connect_to_server(const char *host, const char *port_str, int port,
     return -1;
   }
 
-  /* Bước 3: Đăng ký SIGALRM không có SA_RESTART để alarm() thực sự ngắt connect() khi timeout. */
-  struct sigaction sa_new, sa_old;
-  memset(&sa_new, 0, sizeof(sa_new));
-  sa_new.sa_handler = on_alarm;
-  sa_new.sa_flags = 0;
-  sigemptyset(&sa_new.sa_mask);
-  sigaction(SIGALRM, &sa_new, &sa_old);
-
-  /* Bọc connect() trong bộ đếm alarm(), lưu errno ngay sau đó rồi khôi phục signal cũ. */
-  g_alarmed = 0;
-  alarm(CONNECT_TIMEOUT_SEC);
-  int rc = connect(fd, (struct sockaddr *)&addr, sizeof(addr));
-  int saved_errno = errno;
-  alarm(0);
-  sigaction(SIGALRM, &sa_old, NULL);
-
-  /* Bước 4: Phân loại lỗi timeout (g_alarmed hoặc EINTR) với các lỗi mạng khác. */
-  if (rc < 0) {
-    if (g_alarmed || saved_errno == EINTR) {
-      log_msg("CLIENT", "ERR: connect(%s:%d) timeout sau %ds", resolved_ip,
-              port, CONNECT_TIMEOUT_SEC);
-    } else {
-      log_msg("CLIENT", "ERR: connect(%s:%d): %s", resolved_ip, port,
-              strerror(saved_errno));
-    }
+  /* Bước 4: Gọi connect() TCP blocking chuẩn tới server. */
+  if (connect(fd, (struct sockaddr *)&addr, sizeof(addr)) < 0) {
+    log_msg("CLIENT", "ERR: connect(%s:%d): %s", resolved_ip, port,
+            strerror(errno));
     close(fd);
     return -1;
   }
-
-  /* Bước 5: Tắt thuật toán Nagle (TCP_NODELAY) để đẩy gói lệnh ngay và đặt timeout gửi (SO_SNDTIMEO). */
-  int on = 1;
-  struct timeval snd_tv = {0, SEND_TIMEOUT_MS * 1000};
-  setsockopt(fd, IPPROTO_TCP, TCP_NODELAY, &on, sizeof(on));
-  setsockopt(fd, SOL_SOCKET, SO_SNDTIMEO, &snd_tv, sizeof(snd_tv));
   return fd;
 }
 
@@ -292,18 +235,15 @@ static int handle_sock_readable(int sockfd, char buf[IN_BUF_SIZE], int *len_p,
  * 1. Đọc dữ liệu từ `STDIN_FILENO` vào bộ đệm tích lũy `buf`; trả `1` khi gặp EOF để đóng sạch,
  *    bỏ qua `EINTR`/`EAGAIN`/`EWOULDBLOCK`, trả `-1` khi lỗi đọc.
  * 2. Tách dòng theo `'\n'` bằng `memchr()` và dồn phần dư bằng `memmove()`.
- *    Nếu một dòng dài hơn `IN_BUF_SIZE` chưa kết thúc bởi `'\n'`, bật cờ `*dropping = 1`
- *    để loại bỏ toàn bộ phần còn lại của dòng lỗi đó cho tới khi gặp `'\n'` tiếp theo.
+ *    Nếu đầy `IN_BUF_SIZE` mà vẫn chưa gặp `'\n'` thì ghi log tràn dòng và xóa bộ đệm về 0.
  * 3. Làm sạch dòng bằng `trim_line()` và `clean_cr()`, bỏ qua dòng rỗng, gửi xuống server
  *    qua `send_line()` và ghi log TX (có che mật khẩu) bằng `log_tx_verbose()`.
  * @param sockfd Socket đang kết nối tới server.
  * @param[in,out] buf Bộ đệm ghép dòng cho luồng nhập `stdin`.
  * @param[in,out] len_p Số byte hợp lệ đang nằm trong `buf`.
- * @param[in,out] dropping Cờ trạng thái đang bỏ qua phần đuôi của một dòng quá dài.
  * @return `0` nếu thành công, `1` nếu `stdin` EOF (đóng kết nối bình thường), `-1` nếu lỗi đọc/gửi.
  */
-static int handle_stdin_readable(int sockfd, char buf[IN_BUF_SIZE], int *len_p,
-                                 int *dropping) {
+static int handle_stdin_readable(int sockfd, char buf[IN_BUF_SIZE], int *len_p) {
   /* Bước 1: Đọc thêm byte từ stdin vào phần còn trống của buf. */
   ssize_t n = read(STDIN_FILENO, buf + *len_p, (size_t)(IN_BUF_SIZE - *len_p));
   if (n == 0) {
@@ -324,11 +264,10 @@ static int handle_stdin_readable(int sockfd, char buf[IN_BUF_SIZE], int *len_p,
   while (1) {
     char *nl = memchr(buf, '\n', (size_t)*len_p);
     if (!nl) {
-      /* Nếu đầy bộ đệm mà chưa gặp '\n': xóa đệm và bật cờ dropping để nuốt hết phần đuôi dòng lỗi. */
+      /* Nếu đầy bộ đệm mà chưa gặp '\n': ghi log cảnh báo và đặt lại bộ đệm về 0. */
       if (*len_p == IN_BUF_SIZE) {
         log_msg("CLIENT", "ERR: stdin line overflow, dropping");
         *len_p = 0;
-        *dropping = 1;
       }
       break;
     }
@@ -345,13 +284,7 @@ static int handle_stdin_readable(int sockfd, char buf[IN_BUF_SIZE], int *len_p,
       memmove(buf, buf + consumed, (size_t)remain);
     *len_p = remain;
 
-    /* Bước 3: Nếu vừa gặp '\n' kết thúc của một dòng quá dài, hủy bỏ dòng này rồi tắt cờ dropping. */
-    if (*dropping) {
-      *dropping = 0;
-      continue;
-    }
-
-    /* Bước 4: Chuẩn hóa đầu/cuối dòng và đổi '\r' lẻ thành khoảng trắng, bỏ qua dòng rỗng. */
+    /* Bước 3: Chuẩn hóa đầu/cuối dòng và đổi '\r' lẻ thành khoảng trắng, bỏ qua dòng rỗng. */
     trim_line(line);
     clean_cr(line);
     if (line[0] == '\0')
@@ -425,9 +358,9 @@ int main(int argc, char **argv) {
   setvbuf(stdout, NULL, _IOLBF, 0);
   log_init_client(argv[1], port, verbose);
 
-  /* Bước 3: Kết nối tới server TCP (có timeout CONNECT_TIMEOUT_SEC). */
+  /* Bước 3: Kết nối tới server TCP bằng địa chỉ IPv4 (hoặc "localhost"). */
   char resolved_ip[INET_ADDRSTRLEN] = "";
-  int sockfd = connect_to_server(argv[1], argv[2], port, resolved_ip);
+  int sockfd = connect_to_server(argv[1], port, resolved_ip);
   if (sockfd < 0) {
     log_close();
     return 1;
@@ -437,7 +370,7 @@ int main(int argc, char **argv) {
 
   /* Bước 4: Khởi tạo bộ đệm tách dòng cho socket/stdin và các mốc giám sát heartbeat. */
   char sock_buf[IN_BUF_SIZE], stdin_buf[IN_BUF_SIZE];
-  int sock_len = 0, stdin_len = 0, stdin_dropping = 0;
+  int sock_len = 0, stdin_len = 0;
   long long last_ping_ms = now_mono_ms();
   long long last_rx_ms = last_ping_ms;
   int exit_code = 0;
@@ -497,8 +430,7 @@ int main(int argc, char **argv) {
 
     /* Xử lý lệnh từ stdin: rc == 1 là EOF (thoát sạch mã 0), rc < 0 là lỗi (mã 2). */
     if (FD_ISSET(STDIN_FILENO, &rfds)) {
-      int rc =
-          handle_stdin_readable(sockfd, stdin_buf, &stdin_len, &stdin_dropping);
+      int rc = handle_stdin_readable(sockfd, stdin_buf, &stdin_len);
       if (rc == 1) {
         exit_code = 0;
         break;
