@@ -1,16 +1,40 @@
-/* Admin screens: Create Session (CREATE), Users List (USERS), Session Audit Log (LOG) */
+/**
+ * @file views-admin.js
+ * @author Trịnh Đức Trung (20235854)
+ * @brief Giao diện dành cho Admin: tạo phiên (`CREATE`), quản lý tài khoản (`USERS`) và xem nhật ký kiểm toán (`LOG`).
+ * @details
+ * Đóng gói các màn hình quản trị phía client, hỗ trợ kiểm tra sớm ràng buộc giá/bước giá/mua ngay
+ * trước khi gửi lệnh lên server, chọn ảnh mẫu, chọn nhanh thời gian mở phòng và tra cứu log phiên.
+ * Xuất API thông qua `window.ViewsAdmin`.
+ */
 (function () {
   const {
     ICONS, escapeHtml, fmtVnd, fmtPoints, fmtCountdown, fmtDateTime,
     resolveImgUrl, tierBadge, toast, openModal, closeModal, serverNow,
   } = window.API;
 
+  /**
+   * @brief Chuyển mốc epoch ms sang định dạng chuỗi của `<input type="datetime-local" step="1">`.
+   * @details Dùng giờ địa phương của trình duyệt theo dạng `YYYY-MM-DDTHH:MM:SS`.
+   * @param {number} ms Mốc thời gian epoch ms.
+   * @return {string} Chuỗi ngày giờ phù hợp gán vào thuộc tính `value` của ô nhập.
+   */
   function toLocalDatetimeInput(ms) {
     const d = new Date(ms);
     const pad = (x) => String(x).padStart(2, "0");
     return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
   }
 
+  /**
+   * @brief Render biểu mẫu tạo phiên đấu giá mới cho Admin và gửi lệnh `CREATE`.
+   * @details
+   * Khởi tạo giá trị mặc định (giờ mở = `serverNow() + 60s`, ảnh mẫu SVG đầu tiên, tỷ lệ cọc 25%),
+   * gắn helper tính động bước giá tối thiểu, khoảng giá mua ngay `[5x, 10x]`, số tiền cọc làm tròn
+   * và các nút chọn nhanh mốc giờ mở demo/chuẩn. Khi submit sẽ xác thực đầu vào ở phía client rồi
+   * gửi đúng 12 tham số qua `App.cmd("CREATE", [...])`.
+   * @param {HTMLElement} root Phần tử container chính của màn hình.
+   * @param {Object} App Đối tượng ứng dụng chính.
+   */
   function renderAdminCreateScreen(root, App) {
     const assets = App.state.assets && App.state.assets.length > 0
       ? App.state.assets
@@ -120,6 +144,10 @@
     const buyInp = root.querySelector("#c-buy-price");
     const rateInp = root.querySelector("#c-dep-rate");
 
+    /**
+     * @brief Cập nhật động các dòng gợi ý bước giá tối thiểu, khoảng mua ngay và tiền cọc làm tròn.
+     * @details Áp dụng cùng công thức làm tròn như server: `Math.floor((startPrice * rate + 50) / 100)`.
+     */
     function updateHelpers() {
       const sp = Number(spInp.value || 0);
       const rate = Number(rateInp.value || 25);
@@ -209,6 +237,13 @@
     });
   }
 
+  /**
+   * @brief Render bảng quản lý tài khoản người dùng dành cho Admin (`USERS`).
+   * @details Gọi `App.cmd("USERS")`, giải mã các dòng `[uid, username, role, tier, points, violations, lock_until_ms, online]`.
+   * Với tài khoản Admin sẽ ẩn hạng, điểm tích lũy, vi phạm và khóa đấu giá (hiển thị `"—"`).
+   * @param {HTMLElement} root Phần tử container chính của màn hình.
+   * @param {Object} App Đối tượng ứng dụng chính.
+   */
   async function renderAdminUsersScreen(root, App) {
     root.innerHTML = `<div class="card"><div class="helper">Đang tải danh sách tài khoản...</div></div>`;
     const res = await App.cmd("USERS");
@@ -254,8 +289,8 @@
             </thead>
             <tbody>
               ${users.map((u) => {
-                const locked = u.lock_until_ms > serverNow();
-                return `
+      const locked = u.lock_until_ms > serverNow();
+      return `
                   <tr>
                     <td class="num">#${u.id}</td>
                     <td><strong>${escapeHtml(u.username)}</strong></td>
@@ -267,7 +302,7 @@
                     <td><span class="status-chip"><span class="dot ${u.online ? "online" : "offline"}"></span>${u.online ? "Online" : "Offline"}</span></td>
                   </tr>
                 `;
-              }).join("")}
+    }).join("")}
             </tbody>
           </table>
         </div>
@@ -277,6 +312,13 @@
     root.querySelector("#users-refresh").addEventListener("click", () => renderAdminUsersScreen(root, App));
   }
 
+  /**
+   * @brief Mở modal xem nhật ký kiểm toán (`LOG`) của một phiên đấu giá dành cho Admin.
+   * @details Gọi `App.cmd("LOG", [sid])`, hiển thị bảng thời gian, loại sự kiện, người thực hiện
+   * và chi tiết theo đúng thứ tự từ server kèm nút làm mới để tải lại bản ghi mới nhất.
+   * @param {number} sid Mã phiên cần kiểm toán.
+   * @param {Object} App Đối tượng ứng dụng chính.
+   */
   async function openLogsModal(sid, App) {
     const res = await App.cmd("LOG", [sid]);
     if (!res.ok) {
