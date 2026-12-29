@@ -73,6 +73,8 @@ static int require_bidder(Conn *c, const char *cmd, const User *u,
     return 1;
 }
 
+/* Trợ giúp cô lập lỗi gửi trên từng socket: gửi 1 dòng TCP, nếu lỗi thì ngắt riêng
+ * kết nối đó (`send_failed`) để 1 client rớt mạng không làm treo hay sập cả phòng. */
 static int send_line_fd(int fd, const char *line) {
     if (fd < 0 || !line) return -1;
     if (send_line(fd, line) == 0) return 0;
@@ -85,7 +87,8 @@ static int send_line_fd(int fd, const char *line) {
     return -1;
 }
 
-/* EVT\tROOM\t<sid>\t<price>\t<leader_or_->\t<end_ms>\t<server_time_ms>\t<extensions> */
+/* Đóng gói snapshot trạng thái phòng gửi về client để hiển thị giá/leader và tự đếm ngược:
+ * EVT\tROOM\t<sid>\t<price>\t<leader_or_->\t<end_ms>\t<server_time_ms>\t<extensions> */
 static void format_room_state(const Session *s, long long now_epoch,
                               char *buf, size_t sz) {
     long long price = 0;
@@ -99,8 +102,10 @@ static void format_room_state(const Session *s, long long now_epoch,
              s->id, price, leader, s->end_ms, now_epoch, s->extensions);
 }
 
-/* ===================== 1. Phat su kien thoi gian thuc ===================== */
+/* ===================== 1. Phát sự kiện thời gian thực TCP ===================== */
 
+/* Gửi đích danh (unicast) 1 dòng TCP cho user đang online (OUTBID, REFUND, FORFEIT,
+ * PENALTY, TIER); nếu gửi lỗi thì tự cô lập ngắt riêng kết nối đó. */
 int send_to_user(int user_id, const char *line) {
     User *u = find_user(user_id);
     if (!u || u->conn_idx < 0 || u->conn_idx >= MAX_CLIENTS) return -1;
@@ -113,6 +118,8 @@ int send_to_user(int user_id, const char *line) {
     return 0;
 }
 
+/* Broadcast tầng ứng dụng (TCP fan-out) tới mọi user đang ở cùng phòng và online
+ * (trừ except_user_id nếu >= 0); trả về số client nhận thành công để ghi log bcast=. */
 int broadcast_room(int session_id, int except_user_id, const char *line) {
     int sent = 0;
     for (int i = 0; i < g_user_count; i++) {
@@ -126,6 +133,8 @@ int broadcast_room(int session_id, int except_user_id, const char *line) {
     return sent;
 }
 
+/* Broadcast 1 sự kiện diễn biến công khai (EVT\tFEED) tới toàn phòng (BID, EXTEND,
+ * BUYNOW_OFF, WARN, BUYNOW, ENDED) để cập nhật cột Diễn biến trực tiếp. */
 static void broadcast_feed(int sid, long long ts_ms, const char *ev,
                            const char *uname, const char *detail) {
     char clean_det[256];
@@ -139,6 +148,7 @@ static void broadcast_feed(int sid, long long ts_ms, const char *ev,
     broadcast_room(sid, -1, line);
 }
 
+/* Gửi riêng (unicast) snapshot EVT\tROOM cho 1 client (dùng khi mới JOIN hoặc reconnect). */
 void send_room_state(int session_id, int target_fd, long long now_epoch) {
     Session *s = find_session(session_id);
     if (!s || target_fd < 0) return;
@@ -147,6 +157,8 @@ void send_room_state(int session_id, int target_fd, long long now_epoch) {
     send_line_fd(target_fd, line);
 }
 
+/* Gửi riêng (unicast) thông báo thắng giải EVT\tWIN kèm giá chốt, tiền cọc, số tiền
+ * còn phải thanh toán (pay_remain) và hạn chót xác nhận cho người thắng. */
 void send_win_notice(const Session *s, int target_fd, long long now_epoch) {
     if (!s || target_fd < 0) return;
     long long remain = s->price - s->deposit_amount;
@@ -157,16 +169,28 @@ void send_win_notice(const Session *s, int target_fd, long long now_epoch) {
     send_line_fd(target_fd, line);
 }
 
-/* ===================== 2. Dong phien & Tu choi giai ===================== */
+/* ===================== 2. Đóng phiên & Hậu kiểm từ chối giải ===================== */
 
+/* Hàm dùng chung đóng phiên đấu giá khi hết giờ (TIMEUP) hoặc Mua ngay (BUYNOW) — STT 13, 14, 16.
+ * Luồng xử lý:
+ * 1. Sao lưu s_bak và mở transaction SQLite (lỗi bất kỳ bước nào sẽ rollback cả DB lẫn RAM).
+ * 2. Không có người đặt giá -> chuyển thẳng ST_ENDED (RES_NO_BID);
+ *    có người thắng -> chuyển ST_PENDING (RES_WON) và đặt hạn xác nhận confirm_deadline_ms.
+ * 3. Lặp qua g_parts[] hoàn cọc (DEP_REFUNDED + log REFUND) cho toàn bộ người thua có cọc.
+ * 4. Ghi log BUYNOW (nếu có) + ENDED, lưu session và commit transaction.
+ * 5. Trả OK BUYNOW (nếu có), broadcast EVT ENDED + EVT FEED cho cả phòng, gửi riêng EVT REFUND
+ *    cho từng người thua, gửi riêng EVT WIN cho người thắng (nếu online) và dọn room_id = -1
+ *    cho mọi user (kể cả offline). */
 static int close_auction(Session *s, long long now_epoch,
                          const char *reason, Conn *buynow_conn) {
     static int refunded_idx[MAX_PARTS];
     Session s_bak = *s;
     int rcnt = 0;
 
+    /* Bước 1: Mở transaction để cập nhật session + hoàn cọc + log nguyên tử (ACID) */
     if (db_begin() != 0) return -1;
 
+    /* Bước 2: Chốt trạng thái phiên (ST_ENDED nếu không ai đấu, ST_PENDING nếu có người thắng) */
     int has_winner = (s->leader_id >= 0);
     if (!has_winner) {
         s->status = ST_ENDED;
@@ -181,6 +205,7 @@ static int close_auction(Session *s, long long now_epoch,
         s->confirm_deadline_ms = now_epoch + CONFIRM_WIN_MS;
     }
 
+    /* Bước 3: Hoàn tiền cọc cho tất cả người đã nộp cọc nhưng không phải người thắng */
     char dep_str[32];
     snprintf(dep_str, sizeof(dep_str), "%lld", s->deposit_amount);
     for (int i = 0; i < g_part_count; i++) {
@@ -200,6 +225,7 @@ static int close_auction(Session *s, long long now_epoch,
         }
     }
 
+    /* Bước 4: Ghi nhật ký BUYNOW (nếu có), ENDED, lưu session và commit SQLite */
     User *wu = has_winner ? find_user(s->winner_id) : NULL;
     const char *wname = wu ? wu->username : "-";
     char detail[32];
@@ -216,6 +242,8 @@ static int close_auction(Session *s, long long now_epoch,
         goto rollback;
     }
 
+    /* Bước 5: Chỉ phát mạng sau khi commit DB thành công (OK BUYNOW, broadcast ENDED/FEED,
+     * unicast REFUND cho người thua, unicast WIN cho người thắng) */
     if (buynow_conn &&
         reply_ok(buynow_conn->fd, "BUYNOW", "%d\t%lld", s->id, s->buy_price) != 0) {
         disconnect_conn(buynow_conn, "send_failed");
@@ -242,7 +270,7 @@ static int close_auction(Session *s, long long now_epoch,
         send_win_notice(s, g_conns[wu->conn_idx].fd, now_epoch);
     }
 
-    /* Don room_id cho MOI user (ke ca offline) khi phien ket thuc. */
+    /* Dọn room_id = -1 cho MỌI user (kể cả offline) để không bị kẹt phòng cũ khi phiên đã đóng */
     for (int i = 0; i < g_user_count; i++) {
         if (g_users[i].room_id == s->id) g_users[i].room_id = -1;
     }
@@ -253,6 +281,7 @@ static int close_auction(Session *s, long long now_epoch,
     return 0;
 
 rollback:
+    /* Khôi phục toàn bộ thay đổi trên RAM khớp với DB vừa rollback */
     db_rollback();
     *s = s_bak;
     for (int i = 0; i < rcnt; i++) {
@@ -263,6 +292,14 @@ rollback:
     return -1;
 }
 
+/* Hàm dùng chung xử lý khi người thắng từ chối nhận giải (REJECT) hoặc quá hạn (TIMEOUT) — STT 16, 17.
+ * Luồng xử lý:
+ * 1. Tra cứu user thắng (w) và bản ghi tiền cọc (p), sao lưu s_bak/w_bak/p_bak.
+ * 2. Chuyển phiên sang ST_ENDED (RES_REJECTED), tịch thu cọc (DEP_FORFEITED), cộng +1 vi phạm.
+ * 3. Nếu đủ VIOLATION_LIMIT (2) -> khóa quyền đấu giá 24h (60s DEMO_MODE), đặt lại vi phạm = 0,
+ *    KHÔNG trừ điểm tích lũy và KHÔNG hạ hạng.
+ * 4. Ghi session, part, user và log (REJECT/TIMEOUT + FORFEIT + LOCK nếu khóa) trong 1 transaction.
+ * 5. Trả OK REJECT (nếu chủ động từ chối), gửi riêng EVT FORFEIT và EVT PENALTY (nếu bị khóa). */
 static int reject_prize(Session *s, long long now_epoch,
                         const char *reason, Conn *reject_conn) {
     User *w = find_user(s->winner_id);
@@ -278,13 +315,14 @@ static int reject_prize(Session *s, long long now_epoch,
     Part p_bak = *p;
     int locked = 0;
 
+    /* Bước 2: Hủy giao dịch, tịch thu toàn bộ tiền cọc và cộng +1 điểm vi phạm */
     s->status = ST_ENDED;
     s->result = RES_REJECTED;
     s->confirm_deadline_ms = 0;
     p->deposit_status = DEP_FORFEITED;
     w->violations++;
 
-    /* Du 2 vi pham -> khoa 24h (60s DEMO_MODE), reset vi pham 0, KHONG tru diem */
+    /* Bước 3 (STT 17): Đủ 2 vi phạm -> khóa 24h (60s DEMO_MODE), reset vi phạm về 0, không trừ điểm */
     if (w->violations >= VIOLATION_LIMIT) {
         locked = 1;
         w->violations = 0;
@@ -294,6 +332,7 @@ static int reject_prize(Session *s, long long now_epoch,
     char dep_str[32];
     snprintf(dep_str, sizeof(dep_str), "%lld", s->deposit_amount);
 
+    /* Bước 4: Lưu toàn bộ thay đổi và nhật ký vào SQLite trong 1 transaction */
     if (db_begin() != 0) goto rollback;
     if (db_save_session(s) != 0 ||
         db_save_part(p) != 0 ||
@@ -310,6 +349,7 @@ static int reject_prize(Session *s, long long now_epoch,
     }
     if (db_commit() != 0) goto rollback;
 
+    /* Bước 5: Gửi phản hồi OK REJECT (nếu có) và sự kiện cá nhân EVT FORFEIT / EVT PENALTY */
     if (reject_conn &&
         reply_ok(reject_conn->fd, "REJECT", "%d\t%d\t%lld",
                  s->id, w->violations, w->lock_until_ms) != 0) {
@@ -339,9 +379,13 @@ rollback:
     return -1;
 }
 
-/* ===================== 3. Cac lenh phong & dau gia ===================== */
+/* ===================== 3. Các lệnh phòng & đấu giá ===================== */
 
-/* JOIN\t<sid> */
+/* STT 11 — Lệnh JOIN\t<sid>: tham gia phòng đấu giá đang diễn ra (ST_ACTIVE).
+ * - Kiểm tra luật 1 phòng cho Bidder (chặn 409 nếu đang giữ giá cao nhất hoặc là Bidder ở phòng khác);
+ *   Spectator/Admin được tự chuyển phòng; gọi lại cùng sid chạy idempotent (hỗ trợ reconnect).
+ * - Phân vai BIDDER/SPECTATOR qua can_bid(), chỉ gửi unicast cho người vừa vào: OK JOIN,
+ *   snapshot EVT ROOM (send_room_state) và phát lại lịch sử EVT FEED (db_send_room_feed). */
 static void cmd_join(Conn *c, char *args, long long now_epoch) {
     const char *cmd = "JOIN";
     User *u = require_login(c, cmd);
@@ -386,7 +430,8 @@ static void cmd_join(Conn *c, char *args, long long now_epoch) {
     }
 }
 
-/* LEAVE */
+/* STT 11 — Lệnh LEAVE: rời phòng hiện tại.
+ * Chặn 409 nếu người dùng đang giữ giá cao nhất ở phiên ST_ACTIVE; ngược lại đặt room_id = -1. */
 static void cmd_leave(Conn *c, char *args) {
     const char *cmd = "LEAVE";
     User *u = require_login(c, cmd);
@@ -413,7 +458,12 @@ static void cmd_leave(Conn *c, char *args) {
         disconnect_conn(c, "send_failed");
 }
 
-/* BID\t<sid>\t<amount> */
+/* STT 12 (Tố giá) & STT 14 (gia hạn chống bắn tỉa +15s) — Lệnh BID\t<sid>\t<amount>.
+ * - Kiểm tra phiên ST_ACTIVE, quyền BIDDER (require_bidder), cấm tự tố giá (409),
+ *   giá tối thiểu, trần 5 bước giá và bội số bước giá (422 kèm giá tối thiểu mới nhất).
+ * - Nếu đặt hợp lệ trong 15s cuối và extensions < 5 -> cộng +15s, tăng extensions, reset warned = 0.
+ * - Lưu trong 1 transaction SQLite (lỗi thì rollback cả DB & RAM); commit xong mới trả OK BID,
+ *   broadcast EVT ROOM + EVT FEED cho cả phòng và gửi riêng EVT OUTBID cho người bị vượt giá. */
 static void cmd_bid(Conn *c, char *args, long long now_epoch) {
     const char *cmd = "BID";
     User *u = require_login(c, cmd);
@@ -462,6 +512,7 @@ static void cmd_bid(Conn *c, char *args, long long now_epoch) {
     s->price = amount;
     s->leader_id = u->id;
 
+    /* STT 14 — Chống bắn tỉa: có BID hợp lệ trong 15s cuối -> gia hạn +15s (tối đa 5 lần), reset cờ cảnh báo */
     int extended = 0;
     if (s->end_ms - now_epoch <= WARN_BEFORE_MS && s->extensions < MAX_EXTENSIONS) {
         s->end_ms += EXTEND_STEP_MS;
@@ -525,7 +576,9 @@ static void cmd_bid(Conn *c, char *args, long long now_epoch) {
             s->extensions, bcast);
 }
 
-/* BUYNOW\t<sid> */
+/* STT 13 — Lệnh BUYNOW\t<sid>: mua trực tiếp với giá mua ngay (cho phép cả người đang dẫn đầu).
+ * Kiểm tra quyền BIDDER và buy_now_avail(), gán giá = buy_price rồi gọi thẳng close_auction()
+ * để chốt phiên ngay sang ST_PENDING (không gia hạn) và từ chối mọi lệnh đến sau. */
 static void cmd_buynow(Conn *c, char *args, long long now_epoch) {
     const char *cmd = "BUYNOW";
     User *u = require_login(c, cmd);
@@ -554,7 +607,10 @@ static void cmd_buynow(Conn *c, char *args, long long now_epoch) {
     }
 }
 
-/* CONFIRM\t<sid> */
+/* STT 16 (Xác nhận nhận giải & trừ cọc) & STT 17 (Tích điểm lên VIP) — Lệnh CONFIRM\t<sid>.
+ * - Kiểm tra phiên ST_PENDING và đúng người thắng; tính pay_remain = price - deposit_amount.
+ * - Đổi ST_ENDED / RES_WON / DEP_DEDUCTED, cộng điểm 1 VNĐ = 1 điểm; nếu vượt mốc 50 triệu
+ *   (new_tier > old_tier) thì ghi thêm log TIER và gửi riêng EVT TIER nâng lên hạng VIP. */
 static void cmd_confirm(Conn *c, char *args, long long now_epoch) {
     const char *cmd = "CONFIRM";
     User *u = require_login(c, cmd);
@@ -583,6 +639,7 @@ static void cmd_confirm(Conn *c, char *args, long long now_epoch) {
     Part p_bak = *p;
     User u_bak = *u;
 
+    /* Bước tính hậu kiểm (STT 16) + cộng điểm & kiểm tra nâng hạng VIP (STT 17) */
     Tier old_tier = tier_from_points(u->points);
     long long pay_remain = s->price - s->deposit_amount;
 
@@ -634,7 +691,8 @@ rollback:
     fail(c, cmd, 500, "Loi luu xac nhan giai");
 }
 
-/* REJECT\t<sid> */
+/* STT 16 & STT 17 — Lệnh REJECT\t<sid>: người thắng chủ động từ chối nhận giải.
+ * Kiểm tra ST_PENDING và đúng winner_id rồi gọi reject_prize() để tịch thu cọc & cộng vi phạm/khóa. */
 static void cmd_reject(Conn *c, char *args, long long now_epoch) {
     const char *cmd = "REJECT";
     User *u = require_login(c, cmd);
@@ -657,8 +715,9 @@ static void cmd_reject(Conn *c, char *args, long long now_epoch) {
         fail(c, cmd, 500, "Loi luu tu choi giai");
 }
 
-/* ===================== 4. Bo dinh tuyen & Tick ===================== */
+/* ===================== 4. Bộ định tuyến 6 lệnh & Timer định kỳ ===================== */
 
+/* Điểm vào từ server_main.c (dispatch_line): định tuyến 6 lệnh của module đấu giá. */
 int handle_auction_cmd(Conn *c, const char *cmd, char *args, long long now_epoch) {
     if (strcmp(cmd, "JOIN") == 0)         cmd_join(c, args, now_epoch);
     else if (strcmp(cmd, "LEAVE") == 0)   cmd_leave(c, args);
@@ -670,6 +729,11 @@ int handle_auction_cmd(Conn *c, const char *cmd, char *args, long long now_epoch
     return 1;
 }
 
+/* Điểm vào từ server_main.c (vòng lặp select() mỗi 200ms) — STT 14, 16, 17.
+ * Duyệt toàn bộ phiên trên RAM theo đồng hồ server (now_epoch):
+ * 1. Phiên ST_ACTIVE còn <= 15s và chưa cảnh báo -> đặt warned = 1, lưu DB + broadcast EVT WARN/FEED.
+ * 2. Phiên ST_ACTIVE đã đến giờ kết thúc (now_epoch >= end_ms) -> gọi close_auction(..., "TIMEUP").
+ * 3. Phiên ST_PENDING quá hạn xác nhận (now_epoch >= confirm_deadline_ms) -> gọi reject_prize(..., "TIMEOUT"). */
 void tick_auction(long long now_epoch) {
     for (int i = 0; i < g_session_count; i++) {
         Session *s = &g_sessions[i];
