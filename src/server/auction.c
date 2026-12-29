@@ -261,8 +261,14 @@ static int close_auction(Session *s, long long now_epoch,
 
     snprintf(line, sizeof(line), "EVT\tREFUND\t%d\t%lld",
              s->id, s->deposit_amount);
+    const char *refund_reason = has_winner ? (reason ? reason : "ENDED") : "NO_BID";
     for (int i = 0; i < rcnt; i++) {
-        send_to_user(g_parts[refunded_idx[i]].user_id, line);
+        int uid = g_parts[refunded_idx[i]].user_id;
+        int sent = (send_to_user(uid, line) == 0) ? 1 : 0;
+        User *pu = find_user(uid);
+        log_msg("ROOM", "REFUND sid=%d uid=%d user=%s amount=%lld reason=%s sent=%d",
+                s->id, uid, pu ? pu->username : "-", s->deposit_amount,
+                refund_reason, sent);
     }
 
     if (wu && wu->conn_idx >= 0 && wu->conn_idx < MAX_CLIENTS &&
