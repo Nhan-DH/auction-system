@@ -1,0 +1,1217 @@
+% Mẫu báo cáo BKIC 611 (Trang Nguyen Minh & Hanh Nguyen Hong) — tùy biến cho Nhóm 11 Lập trình mạng (HUST)
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\documentclass{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T5]{fontenc} % Tiếng Việt
+\usepackage[fontsize=13pt]{scrextend} % Cỡ chữ 13pt
+\usepackage[paperheight=29.7cm,paperwidth=21cm,right=2cm,left=3cm,top=2cm,bottom=2.5cm,twoside]{geometry}
+\usepackage{mathptmx} % Times New Roman
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{tikz}
+\usetikzlibrary{calc,arrows.meta,positioning,shapes.geometric,fit,backgrounds}
+\usepackage{indentfirst}
+\renewcommand{\baselinestretch}{1.2} % Giãn dòng 1.2
+\setlength{\parskip}{6pt} % Khoảng cách đoạn
+\setlength{\parindent}{1cm} % Thụt đầu dòng 1cm
+\usepackage{titlesec}
+\setcounter{secnumdepth}{4} % 4 cấp tiêu đề
+\titlespacing*{\section}{0pt}{0pt}{24pt} % Heading 1
+\titleformat*{\section}{\fontsize{16pt}{19.2pt}\selectfont \bfseries \centering}
+
+\titlespacing*{\subsection}{0pt}{10pt}{2pt} % Heading 2
+\titleformat*{\subsection}{\fontsize{14pt}{16.8pt}\selectfont \bfseries}
+
+\titlespacing*{\subsubsection}{0pt}{8pt}{2pt} % Heading 3
+\titleformat*{\subsubsection}{\fontsize{13pt}{15.6pt}\selectfont \bfseries \itshape}
+
+\titlespacing*{\paragraph}{0pt}{6pt}{2pt} % Heading 4
+\titleformat*{\paragraph}{\fontsize{13pt}{15.6pt}\selectfont \itshape}
+
+\renewcommand{\figurename}{\fontsize{12pt}{0pt}\selectfont \bfseries Hình}
+\counterwithin{figure}{section}
+\usepackage[font=bf]{caption}
+\captionsetup[figure]{labelsep=space}
+
+\renewcommand{\tablename}{\fontsize{12pt}{0pt}\selectfont \bfseries Bảng}
+\counterwithin{table}{section}
+\captionsetup[table]{labelsep=space}
+
+\usepackage{array}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{multicol,multirow,tabularx}
+\usepackage{enumitem}
+\newcolumntype{s}{>{\hsize=.3\hsize}X}
+\newcolumntype{y}{>{\hsize=.4\hsize}X}
+\newcolumntype{d}{>{\hsize=.1\hsize}X}
+\newcolumntype{a}{>{\hsize=1.1\hsize}X}
+\newcolumntype{g}{>{\hsize=5\hsize}X}
+\newcolumntype{C}[1]{>{\hsize=#1\hsize\centering\arraybackslash}X}
+\newcolumntype{R}[1]{>{\hsize=#1\hsize\raggedleft\arraybackslash}X}
+\newcolumntype{L}[1]{>{\hsize=#1\hsize\raggedright\arraybackslash}X}
+\renewcommand{\tabularxcolumn}[1]{>{\small}m{#1}}
+
+\renewcommand{\theequation}{\thesection.\arabic{equation}}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{defn}[theorem]{Definition}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{lemma}[theorem]{Lemma}
+
+\renewcommand{\contentsname}{MỤC LỤC}
+\renewcommand{\listfigurename}{DANH MỤC HÌNH VẼ}
+\renewcommand{\listtablename}{DANH MỤC BẢNG BIỂU}
+\renewcommand{\refname}{TÀI LIỆU THAM KHẢO}
+
+\usepackage{xcolor}
+\usepackage{colortbl}
+\definecolor{LightCyan}{rgb}{0.88,1,1}
+\definecolor{HustRed}{HTML}{A6192E}
+\definecolor{SoftRed}{HTML}{FDF2F2}
+\definecolor{SoftBlue}{HTML}{EFF6FF}
+\definecolor{DeepBlue}{HTML}{1D4ED8}
+\definecolor{SoftGreen}{HTML}{ECFDF5}
+\definecolor{DeepGreen}{HTML}{047857}
+\definecolor{SoftAmber}{HTML}{FFFBEB}
+\definecolor{DeepAmber}{HTML}{B45309}
+\definecolor{SoftGray}{HTML}{F3F4F6}
+\definecolor{BorderGray}{HTML}{9CA3AF}
+
+\usepackage{listings}
+\lstset{
+  basicstyle=\ttfamily\footnotesize,
+  breaklines=true,
+  frame=single,
+  rulecolor=\color{BorderGray},
+  backgroundcolor=\color{SoftGray},
+  columns=fullflexible,
+  keepspaces=true,
+  showstringspaces=false,
+  xleftmargin=0.4em,
+  xrightmargin=0.4em,
+  aboveskip=6pt,
+  belowskip=6pt
+}
+
+\usepackage{forloop}
+\newcounter{loopcntr}
+\newcommand{\rpt}[2][1]{\forloop{loopcntr}{0}{\value{loopcntr}<#1}{#2}}
+
+\usepackage[ddmmyyyy]{datetime}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{nameref}
+\usepackage{rotating}
+\usepackage{bm}
+\DeclareRobustCommand{\vect}[1]{\bm{#1}}
+
+% Tắt cảnh báo micro-overfull nhẹ khi xuống dòng tên hàm dài
+\setlength{\emergencystretch}{2em}
+
+% Nạp hyperref cuối preamble
+\usepackage[unicode,colorlinks=true,linkcolor=black,urlcolor=blue,citecolor=black]{hyperref}
+\pdfstringdefDisableCommands{%
+  \renewcommand{\vect}[1]{#1}%
+}
+
+\begin{document}
+
+\pagenumbering{roman}
+
+% ==================== BEGIN: Cover page.tex ====================
+\begin{titlepage}
+\thispagestyle{empty}
+
+% Khung viền kép chuẩn bìa báo cáo Đại học Bách khoa Hà Nội
+\begin{tikzpicture}[remember picture,overlay]
+  \draw[line width=2.2pt, color=HustRed]
+    ($(current page.north west) + (2.4cm,-1.6cm)$)
+    rectangle
+    ($(current page.south east) + (-1.4cm,1.6cm)$);
+  \draw[line width=0.8pt, color=HustRed]
+    ($(current page.north west) + (2.58cm,-1.78cm)$)
+    rectangle
+    ($(current page.south east) + (-1.58cm,1.78cm)$);
+\end{tikzpicture}
+
+\begin{center}
+  {\fontsize{15pt}{18pt}\selectfont \textbf{ĐẠI HỌC BÁCH KHOA HÀ NỘI}}\\[4pt]
+  {\fontsize{13pt}{16pt}\selectfont \textbf{TRƯỜNG CÔNG NGHỆ THÔNG TIN VÀ TRUYỀN THÔNG}}\\[6pt]
+  \rule{6cm}{0.8pt}\\[1.1cm]
+
+  \IfFileExists{images/hust-crest.png}{\includegraphics[height=4.4cm]{images/hust-crest.png}\\[1.1cm]}{\vspace{1.0cm}}
+
+  {\fontsize{18pt}{22pt}\selectfont \textbf{\color{HustRed} BÁO CÁO BÀI TẬP LỚN}}\\[6pt]
+  {\fontsize{14pt}{17pt}\selectfont \textbf{HỌC PHẦN: LẬP TRÌNH MẠNG}}\\[1.0cm]
+
+  {\fontsize{13pt}{16pt}\selectfont \textbf{ĐỀ TÀI:}}\\[8pt]
+  {\fontsize{20pt}{26pt}\selectfont \textbf{XÂY DỰNG TRANG WEB\\ĐẤU GIÁ TRỰC TUYẾN}}\\[10pt]
+  {\fontsize{12pt}{15pt}\selectfont \textit{(Hệ thống Đấu giá Trực tuyến Thời gian thực trên giao thức TCP thuần)}}\\[1.4cm]
+
+  {\fontsize{13pt}{16pt}\selectfont \textbf{NHÓM THỰC HIỆN: NHÓM 11}}\\[10pt]
+
+  \renewcommand{\arraystretch}{1.4}
+  \begin{tabular}{cll}
+    \textbf{STT} & \textbf{Họ và tên sinh viên} & \textbf{MSSV} \\
+    \hline
+    1 & Nguyễn Khắc Thanh Liêm & 20235764 \\
+    2 & Đỗ Hồng Nhân & 20235797 \\
+    3 & Trịnh Đức Trung & 20235854 \\
+    \hline
+  \end{tabular}
+
+  \vfill
+  \textbf{Hà Nội, tháng 12 năm 2026}
+\end{center}
+\end{titlepage}
+\clearpage
+% ==================== END: Cover page.tex ====================
+
+
+% ==================== BEGIN: G-T topic.tex ====================
+\section*{GIỚI THIỆU ĐỀ TÀI}
+\phantomsection\addcontentsline{toc}{section}{\numberline{}GIỚI THIỆU ĐỀ TÀI}
+\thispagestyle{plain}
+
+\noindent\textbf{Tên đề tài:} Xây dựng trang web đấu giá trực tuyến (Hệ thống Đấu giá Trực tuyến Thời gian thực qua mạng LAN).
+\noindent\textbf{Bối cảnh và bài toán:}
+Các nền tảng đấu giá trực tuyến yêu cầu xử lý đồng thời nhiều người dùng gửi lệnh trả giá, mua ngay và tham gia/rời phòng trong cùng thời điểm, đồng thời phải đảm bảo thứ tự công bằng, đồng bộ thời gian đếm ngược giữa các máy khác nhau và lưu trữ bền vững khi sự cố xảy ra. Đề tài xây dựng trọn vẹn một hệ thống đấu giá thời gian thực với lõi mạng lập trình bằng ngôn ngữ C trên POSIX Socket TCP thuần, không phụ thuộc các framework web/RPC sẵn có ở tầng giao tiếp mạng.
+
+\noindent\textbf{Mục tiêu kỹ thuật cốt lõi:}
+\begin{itemize}[leftmargin=1.2cm,itemsep=4pt]
+  \item Thiết kế và cài đặt \textbf{giao thức tầng ứng dụng} dạng văn bản UTF-8 phân tách dòng bằng \texttt{\textbackslash n} và phân tách trường bằng \texttt{\textbackslash t}, giải quyết triệt để hiện tượng phân mảnh và dính luồng TCP bằng bộ đệm riêng theo từng kết nối kết hợp \texttt{memchr()} và \texttt{memmove()}.
+  \item Cài đặt máy chủ \textbf{Client--Server đơn luồng} sử dụng cơ chế ghép kênh vào/ra \texttt{select()} (timeout 200\,ms) quản lý đồng thời tới 1.000 kết nối TCP, đảm bảo tuần tự hóa mọi lệnh đặt giá/mua ngay mà không phát sinh race condition.
+  \item Kết hợp mô hình \textbf{bộ nhớ RAM (cache)} và cơ sở dữ liệu \textbf{SQLite 3 chế độ WAL} (4 bảng chuẩn hóa) theo cơ chế Write-Through kèm giao dịch \texttt{BEGIN IMMEDIATE ... COMMIT} và khôi phục an toàn sau sự cố khởi động lại.
+  \item Hỗ trợ \textbf{triển khai trên mạng LAN nhiều máy}, tự động tách thư mục ghi log theo từng lần chạy/cổng và cung cấp quy trình kiểm chứng gói tin minh bạch trên \textbf{Wireshark}.
+  \item Xây dựng \textbf{giao diện Web cục bộ} trực quan kết nối trực tiếp tới tiến trình TCP Client viết bằng C qua cặp pipe cục bộ (\texttt{stdin}/\texttt{stdout}), giữ nguyên vẹn gói tin TCP thuần trên đường truyền.
+\end{itemize}
+
+\newpage
+% ==================== END: G-T topic.tex ====================
+
+
+% ==================== BEGIN: Preface.tex ====================
+\section*{LỜI NÓI ĐẦU}
+\phantomsection\addcontentsline{toc}{section}{\numberline{}LỜI NÓI ĐẦU}
+\thispagestyle{plain}
+
+Trong kỷ nguyên số hóa, các hệ thống giao dịch thời gian thực như đấu giá trực tuyến, đặt chỗ và sàn giao dịch điện tử đòi hỏi nền tảng lập trình mạng vững chắc: kiểm soát chặt chẽ kết nối TCP, xử lý đồng thời nhiều người dùng, đồng bộ trạng thái tức thì và bảo toàn dữ liệu khi có sự cố đường truyền.
+
+Xuất phát từ yêu cầu của học phần \textbf{Lập trình mạng} tại Trường Công nghệ Thông tin và Truyền thông --- Đại học Bách khoa Hà Nội, Nhóm 11 đã lựa chọn đề tài \textbf{``Xây dựng trang web đấu giá trực tuyến''} với trọng tâm đặt vào phần lõi mạng TCP viết bằng ngôn ngữ C trên chuẩn POSIX. Thay vì sử dụng các thư viện truyền thông bậc cao che giấu cơ chế tầng vận chuyển, toàn bộ quy trình từ bắt tay kết nối, xử lý truyền dòng, ghép kênh vào/ra \texttt{select()}, cơ chế giữ sống \texttt{PING/PONG}, đồng bộ đồng hồ giữa các máy LAN đến phát sự kiện thời gian thực đều được nhóm tự thiết kế và hiện thực tường minh.
+
+Báo cáo này trình bày đầy đủ quá trình phân tích yêu cầu, thiết kế kiến trúc và giao thức, thiết kế cơ sở dữ liệu SQLite 3, chi tiết triển khai toàn bộ 20 tính năng theo từng thành viên trong nhóm, cùng kết quả kiểm thử chức năng, kiểm chứng Wireshark và đo lường độ tải thực tế.
+
+Nhóm 11 xin gửi lời cảm ơn chân thành đến giảng viên giảng dạy học phần Lập trình mạng đã tận tình định hướng, góp ý thiết kế và đưa ra các tiêu chí đánh giá sát thực tiễn. Do thời gian và kinh nghiệm thực tế còn hạn chế, báo cáo khó tránh khỏi thiếu sót; nhóm rất mong nhận được ý kiến đóng góp của thầy cô để hoàn thiện hơn nữa sản phẩm.
+
+\vspace{1cm}
+\begin{flushright}
+  \textit{Hà Nội, tháng 12 năm 2026}\\[4pt]
+  \textbf{Nhóm 11 --- Lớp Lập trình mạng}
+\end{flushright}
+
+\newpage
+% ==================== END: Preface.tex ====================
+
+
+\addtocontents{toc}{\protect\thispagestyle{empty}}
+\tableofcontents
+\thispagestyle{empty}
+\cleardoublepage
+
+% ==================== BEGIN: Abbreviations.tex ====================
+\section*{DANH MỤC CHỮ VIẾT TẮT}
+\phantomsection\addcontentsline{toc}{section}{\numberline{}DANH MỤC CHỮ VIẾT TẮT}
+\thispagestyle{plain}
+
+\renewcommand{\arraystretch}{1.25}
+\begin{longtable}{>{\bfseries}p{2.6cm} p{5.4cm} p{6.8cm}}
+\toprule
+Viết tắt & Tiếng Anh & Ý nghĩa trong báo cáo \\
+\midrule
+\endfirsthead
+\toprule
+Viết tắt & Tiếng Anh & Ý nghĩa trong báo cáo \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+ACID & Atomicity, Consistency, Isolation, Durability & Bốn tính chất bảo đảm giao dịch CSDL toàn vẹn \\
+API & Application Programming Interface & Giao diện lập trình ứng dụng (HTTP cục bộ của GUI) \\
+BPF & Berkeley Packet Filter & Cơ chế nhân hệ điều hành bắt gói tin (Wireshark) \\
+CLI & Command-Line Interface & Giao diện dòng lệnh (\texttt{auction\_client}) \\
+CRUD & Create, Read, Update, Delete & Bốn thao tác dữ liệu cơ bản trên tài khoản/phiên \\
+CSDL & Database & Cơ sở dữ liệu (SQLite 3) \\
+E2E & End-to-End & Kiểm thử đầu-cuối toàn bộ luồng nghiệp vụ \\
+ERD & Entity--Relationship Diagram & Sơ đồ quan hệ thực thể của CSDL \\
+FIFO & First In, First Out & Nguyên tắc phản hồi lệnh đúng thứ tự gửi đến \\
+GUI & Graphical User Interface & Giao diện đồ họa (Web SPA cục bộ) \\
+HTTP & Hypertext Transfer Protocol & Giao thức trao đổi giữa trình duyệt và cầu nối GUI \\
+I/O & Input/Output & Nhập/xuất dữ liệu trên socket và ống dẫn chuẩn \\
+IPv4 & Internet Protocol version 4 & Giao thức địa chỉ mạng lớp IPv4 \\
+LAN & Local Area Network & Mạng cục bộ dùng khi chạy demo nhiều máy \\
+OS & Operating System & Hệ điều hành (macOS, Ubuntu Linux) \\
+POSIX & Portable Operating System Interface & Chuẩn giao diện hệ điều hành cho socket C \\
+RAM & Random Access Memory & Bộ nhớ đệm làm việc nhanh trên tiến trình server \\
+RBAC & Role-Based Access Control & Kiểm soát quyền truy cập theo vai trò (Admin/User) \\
+RTT & Round-Trip Time & Độ trễ khứ hồi từ lúc gửi lệnh tới khi nhận đáp \\
+SHA-256 & Secure Hash Algorithm 256-bit & Thuật toán băm một chiều bảo mật mật khẩu \\
+SQL & Structured Query Language & Ngôn ngữ truy vấn dữ liệu SQLite 3 \\
+SSE & Server-Sent Events & Kênh đẩy sự kiện một chiều từ Python Bridge lên trình duyệt \\
+TCP & Transmission Control Protocol & Giao thức truyền tải hướng kết nối, tin cậy \\
+TLS & Transport Layer Security & Giao thức mã hóa tầng vận chuyển (hướng mở rộng) \\
+UTF-8 & Unicode Transformation Format 8-bit & Chuẩn mã hóa ký tự tiếng Việt trên giao thức \\
+VIP & Very Important Person & Hạng tài khoản nâng cao ($\ge 50.000.000$ điểm) \\
+WAL & Write-Ahead Logging & Chế độ nhật ký ghi trước nâng cao hiệu năng SQLite \\
+\end{longtable}
+
+\newpage
+% ==================== END: Abbreviations.tex ====================
+
+
+{\let\oldnumberline\numberline
+\renewcommand{\numberline}{Hình~\oldnumberline}
+\listoffigures}
+\phantomsection\addcontentsline{toc}{section}{\numberline{}DANH MỤC HÌNH VẼ}
+\newpage
+
+{\let\oldnumberline\numberline
+\renewcommand{\numberline}{Bảng~\oldnumberline}
+\listoftables}
+\phantomsection\addcontentsline{toc}{section}{\numberline{}DANH MỤC BẢNG BIỂU}
+\newpage
+
+% ==================== BEGIN: Abstract.tex ====================
+\section*{TÓM TẮT BÁO CÁO}
+\phantomsection\addcontentsline{toc}{section}{\numberline{}TÓM TẮT BÁO CÁO}
+\thispagestyle{plain}
+
+Báo cáo trình bày kết quả phân tích, thiết kế, cài đặt và kiểm thử hệ thống \textbf{Đấu giá Trực tuyến Thời gian thực} của Nhóm 11. Hệ thống áp dụng kiến trúc \textbf{Client--Server} trên nền giao thức \textbf{TCP IPv4 thuần}, kết hợp giao diện Web cục bộ (Python HTTP/SSE bridge giao tiếp với tiến trình C \texttt{auction\_client} qua pipe \texttt{stdin}/\texttt{stdout}) nhằm mang lại trải nghiệm trực quan trong khi vẫn bảo toàn nguyên vẹn bản tin TCP trên đường truyền mạng LAN.
+
+Lõi máy chủ (\texttt{auction\_server}) hoạt động theo mô hình \textbf{đơn luồng ghép kênh I/O với \texttt{select()}} (chu kỳ timeout 200\,ms), xử lý đồng thời các kết nối mà không cần tạo luồng phụ hay khóa mutex, từ đó loại bỏ hoàn toàn xung đột khi nhiều người cùng đặt giá (\texttt{BID}) và mua trực tiếp (\texttt{BUYNOW}). Giao thức ứng dụng được chuẩn hóa ở dạng văn bản UTF-8 phân tách dòng bằng \texttt{\textbackslash n} và phân tách cột bằng \texttt{\textbackslash t}, gồm 21 lệnh điều khiển và 14 sự kiện đẩy thời gian thực (\texttt{EVT}), kèm cơ chế heartbeat \texttt{PING/PONG} và hai đồng hồ POSIX tách biệt (\texttt{CLOCK\_REALTIME} cho nghiệp vụ, \texttt{CLOCK\_MONOTONIC} cho timeout kết nối).
+
+Tầng lưu trữ sử dụng \textbf{SQLite 3 chế độ WAL} gồm 4 bảng (\texttt{users}, \texttt{sessions}, \texttt{participants}, \texttt{auction\_logs}) theo cơ chế Write-Through kèm giao dịch \texttt{BEGIN IMMEDIATE ... COMMIT} và quy trình tự động khôi phục gián đoạn khi máy chủ khởi động lại. Mật khẩu người dùng được băm với muối ngẫu nhiên 8 byte bằng OpenSSL EVP (\texttt{salt\$SHA-256}) và so sánh thời gian hằng số (\texttt{CRYPTO\_memcmp}), đồng thời được che dấu (\texttt{pass=***}) trong toàn bộ tệp log phân thư mục theo phiên chạy.
+
+Kết quả kiểm thử xác nhận hệ thống vượt qua 100\% bộ kiểm thử đơn vị CSDL (\texttt{test\_db.c}), bộ kiểm thử client/sảnh chờ (\texttt{test\_client\_lobby.py}), bộ kiểm thử tích hợp đầu-cuối (\texttt{test\_e2e.py}) và đối chiếu chính xác trên Wireshark. Trong thử nghiệm tải thực tế (\texttt{test\_load\_bots.py}), máy chủ duy trì ổn định \textbf{1.000 kết nối TCP đồng thời} (độ trễ kết nối p95 = 1,4\,ms), \textbf{991 người dùng trong cùng một phòng đấu giá} (192.644 sự kiện/giây, độ trễ \texttt{BID} p95 = 31,9\,ms), \textbf{512 phiên mở tối đa} và \textbf{490 phòng đấu giá hoạt động song song} với 980 bot (16.425 lệnh \texttt{BID}/giây, 0 mất gói, 0 sai phòng).
+
+\newpage
+% ==================== END: Abstract.tex ====================
+
+
+% ==================== BEGIN: Duty roster.tex ====================
+\section*{BẢNG PHÂN CÔNG CÔNG VIỆC (NHÓM 11)}
+\phantomsection\addcontentsline{toc}{section}{\numberline{}BẢNG PHÂN CÔNG CÔNG VIỆC}
+\thispagestyle{plain}
+
+Bảng dưới đây trình bày đầy đủ \textbf{20 tính năng} của đề tài \textit{``Xây dựng trang web đấu giá trực tuyến''} theo đúng phiếu thông tin bài tập lớn của Nhóm 11.
+
+\begingroup
+\renewcommand{\thetable}{PC.\arabic{table}}
+\setcounter{table}{0}
+\footnotesize
+\renewcommand{\arraystretch}{1.18}
+\begin{longtable}{>{\centering\arraybackslash}p{0.65cm} p{2.9cm} >{\centering\arraybackslash}p{0.8cm} >{\centering\arraybackslash}p{1.45cm} p{5.9cm} p{2.05cm}}
+\caption{Phân công 20 tính năng chi tiết của Nhóm 11}\label{tab:duty-roster}\\
+\toprule
+\textbf{STT} & \textbf{Tên tính năng} & \textbf{Điểm} & \textbf{Phụ trách} & \textbf{Mô tả tóm tắt} & \textbf{Đánh giá} \\
+\midrule
+\endfirsthead
+\multicolumn{6}{l}{\textit{(Tiếp theo Bảng~\ref{tab:duty-roster})}}\\
+\toprule
+\textbf{STT} & \textbf{Tên tính năng} & \textbf{Điểm} & \textbf{Phụ trách} & \textbf{Mô tả tóm tắt} & \textbf{Đánh giá} \\
+\midrule
+\endhead
+\midrule
+\multicolumn{6}{r}{\textit{(Còn tiếp trang sau)}}\\
+\endfoot
+\bottomrule
+\endlastfoot
+
+1 & Xử lý truyền dòng & 2 & Nhân & Giao thức văn bản phân tách dòng (\texttt{\textbackslash n}) và trường (\texttt{\textbackslash t}). Bộ đệm riêng \texttt{Conn.in} kết hợp \texttt{memchr()} + \texttt{memmove()} xử lý cắt/dính luồng TCP. & Demo, trình bày, vấn đáp \\
+\hline
+2 & Cơ chế vào/ra socket trên server & 3 & Nhân & I/O Multiplexing đơn luồng \texttt{select()}, mảng \texttt{g\_conns}, \texttt{listenfd} non-blocking, \texttt{PING/PONG} và idle timeout bằng \texttt{now\_mono}. & Demo, trình bày, vấn đáp \\
+\hline
+3 & Đăng ký và quản lý tài khoản & 3 & Nhân & \texttt{REGISTER}, \texttt{PROFILE}, \texttt{UPDATE}, \texttt{PASSWD}, \texttt{USERS} (Admin). Kiểm tra trùng user/SĐT/email, băm mật khẩu, đồng bộ RAM + SQLite. & Demo, trình bày, vấn đáp \\
+\hline
+4 & Đăng nhập và quản lý phiên & 2 & Nhân & \texttt{LOGIN/LOGOUT}, gắn \texttt{Conn.user\_id} $\leftrightarrow$ \texttt{User.conn\_idx}, 1 phiên/tài khoản (\texttt{EVT KICKED}), phục hồi phòng và nhắc giải còn hạn. & Demo, trình bày, vấn đáp \\
+\hline
+5 & Xây dựng Client TCP, kiểm thử đầu cuối & 2 & Trung & Client C dùng \texttt{select()} qua mạng LAN, tự gửi \texttt{PING/PONG}, che mật khẩu log; kèm bộ test đầu-cuối tự động. & Demo, trình bày, vấn đáp \\
+\hline
+6 & Tạo phiên \& vật phẩm đấu giá & 2 & Trung & Admin tạo phiên (\texttt{CREATE}) kèm SP, giá, cọc 20--30\%, giờ mở; lưu RAM + SQLite; tự nhắc lịch online và tự mở phiên. & Demo, trình bày, vấn đáp \\
+\hline
+7 & Liệt kê \& xem chi tiết phiên & 1 & Trung & \texttt{LIST} và \texttt{DETAIL} (kèm trạng thái cọc cá nhân) trả từng dòng \texttt{\textbackslash t}, kèm giờ máy chủ đồng bộ đếm ngược. & Demo, trình bày, vấn đáp \\
+\hline
+8 & Nộp cọc \& kiểm soát quyền vào phòng & 2 & Trung & Nộp cọc mô phỏng trước giờ mở (\texttt{DEPOSIT}) và kiểm tra 5 điều kiện \texttt{can\_bid}: User, đủ hạng, không khóa, không nợ xác nhận, đã cọc. & Demo, trình bày, vấn đáp \\
+\hline
+9 & Hủy phiên chưa mở \& hoàn cọc & 1 & Trung & Admin hủy phiên trước giờ mở (\texttt{CANCEL}), cập nhật RAM + SQLite, tự động hoàn cọc, đẩy \texttt{EVT CANCELLED}/\texttt{REFUND}, cho phép tái đấu giá mã SP. & Demo, trình bày, vấn đáp \\
+\hline
+10 & Xem lịch sử \& nhật ký kiểm toán & 1 & Trung & User xem lịch sử phiên đã nộp cọc (\texttt{HISTORY}); Admin xem nhật ký sự kiện phiên (\texttt{LOG}) đọc trực tiếp từ SQLite. & Demo, trình bày, vấn đáp \\
+\hline
+11 & Giao diện người dùng (GUI) & 3 & Cả nhóm & Web GUI cục bộ kết nối tiến trình \texttt{auction\_client} qua HTTP/SSE + pipe; tách vai trò Admin/User, hỗ trợ sáng/tối. & Demo, trình bày \\
+\hline
+12 & Tham gia phòng đấu giá & 1 & Liêm & \texttt{JOIN}/\texttt{LEAVE}; luật 1 phòng cho Bidder, chặn rời/chuyển nếu đang dẫn giá, reconnect, phân vai \texttt{BIDDER/SPECTATOR}, \texttt{EVT ROOM} và đồng bộ \texttt{EVT FEED}. & Chỉ demo và trình bày \\
+\hline
+13 & Tố giá & 3 & Liêm & \texttt{BID}: cấm tự tố, bội bước giá, trần 5 bước; broadcast \texttt{EVT ROOM}/\texttt{FEED}, gửi \texttt{EVT OUTBID}, tắt Mua ngay nếu đạt mức. & Demo, trình bày, vấn đáp \\
+\hline
+14 & Mua trực tiếp & 1 & Liêm & \texttt{BUYNOW}: chốt ngay mức mua ngay (cho phép cả người dẫn đầu), không gia hạn, sang \texttt{ST\_PENDING}, phát \texttt{EVT ENDED}. & Chỉ demo và trình bày \\
+\hline
+15 & Thông báo gần hết giờ \& reset thời gian & 3 & Liêm & Lưu \texttt{end\_ms}, quét trong \texttt{select()}; còn 15s phát \texttt{EVT WARN}; có \texttt{BID} hợp lệ gia hạn +15s (tối đa 5 lần); hết giờ phát \texttt{EVT ENDED}. & Demo, trình bày, vấn đáp \\
+\hline
+16 & Thiết kế và sử dụng CSDL & 5 & Cả nhóm & SQLite 3 WAL, 4 bảng (\texttt{users}, \texttt{sessions}, \texttt{participants}, \texttt{auction\_logs}), transaction ACID và khôi phục gián đoạn. & Demo, trình bày, vấn đáp \\
+\hline
+17 & Xác nhận nhận giải \& xử lý cọc sau phiên & 1 & Liêm & Hoàn cọc người thua (\texttt{EVT REFUND}), gửi \texttt{EVT WIN} người thắng; \texttt{CONFIRM} trừ cọc; \texttt{REJECT/TIMEOUT} tịch thu (\texttt{EVT FORFEIT}). & Chỉ demo và trình bày \\
+\hline
+18 & Tích điểm nâng hạng VIP \& xử phạt & 1 & Liêm & \texttt{1 VNĐ = 1 điểm}, đạt 50 triệu lên VIP (\texttt{EVT TIER}); 2 vi phạm khóa 24h (60s demo), reset vi phạm về 0 (\texttt{EVT PENALTY}). & Chỉ demo và trình bày \\
+\hline
+19 & Hệ thống ghi log & 3 & Nhân & Dấu thời gian \texttt{HH:MM:SS.mmm}, nhãn phân loại, \texttt{[IP:port]}, tách thư mục theo phiên/cổng, tách file heartbeat và log client \texttt{stderr}, che mật khẩu. & Demo, trình bày, vấn đáp \\
+\hline
+20 & Test tải cho phòng đấu giá & 1 & Liêm & Script giả lập 50--900+ bot cùng vào phòng gửi \texttt{BID/BUYNOW}; đo Bids/s, độ trễ phản hồi/broadcast, kiểm chứng không mất gói. & Demo, trình bày, vấn đáp \\
+\end{longtable}
+\endgroup
+
+\begin{table}[H]
+\centering
+\renewcommand{\thetable}{PC.\arabic{table}}
+\setcounter{table}{1}
+\caption{Tổng hợp cơ cấu tính năng và điểm theo từng thành viên}\label{tab:score-summary}
+\renewcommand{\arraystretch}{1.25}
+\begin{tabular}{l l c c c}
+\toprule
+\textbf{Thành viên} & \textbf{MSSV} & \textbf{Số tính năng riêng} & \textbf{Điểm riêng} & \textbf{STT phụ trách riêng} \\
+\midrule
+Đỗ Hồng Nhân & 20235797 & 5 & 13 & 1, 2, 3, 4, 19 \\
+Trịnh Đức Trung & 20235854 & 6 & 9 & 5, 6, 7, 8, 9, 10 \\
+Nguyễn Khắc Thanh Liêm & 20235764 & 7 & 11 & 12, 13, 14, 15, 17, 18, 20 \\
+\midrule
+\textbf{Phần chung cả nhóm} & --- & \textbf{2} & \textbf{8} & 11 (3đ), 16 (5đ) \\
+\midrule
+\textbf{Tổng toàn hệ thống} & --- & \textbf{20} & \textbf{41} & 1--20 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\newpage
+% ==================== END: Duty roster.tex ====================
+
+
+\cleardoublepage
+\pagenumbering{arabic}
+
+% ==================== BEGIN: Chapter 1.tex ====================
+\section{TỔNG QUAN VÀ PHÂN TÍCH YÊU CẦU}
+
+\subsection{Bối cảnh và mục tiêu đề tài}
+Đấu giá trực tuyến là bài toán kinh điển của lập trình mạng vì hội tụ đầy đủ các yêu cầu khắt khe về truyền thông thời gian thực: nhiều máy khách cùng kết nối qua mạng LAN, phát sự kiện đồng loạt tới hàng trăm người xem trong phòng, đảm bảo thứ tự công bằng khi nhiều lệnh đặt giá đến gần như đồng thời, đồng bộ đồng hồ đếm ngược giữa các máy có độ lệch giờ khác nhau và bảo toàn trạng thái tài chính mô phỏng khi có sự cố ngắt mạng hoặc khởi động lại máy chủ.
+
+Thay vì xây dựng trên các nền tảng web/RPC bậc cao che giấu tầng vận chuyển, đề tài \textbf{``Xây dựng trang web đấu giá trực tuyến''} của Nhóm 11 đặt trọng tâm vào việc tự thiết kế và cài đặt hoàn chỉnh \textbf{lõi mạng TCP thuần bằng ngôn ngữ C (POSIX Socket)}. Giao diện Web chỉ đóng vai trò lớp hiển thị cục bộ gọi vào tiến trình TCP Client qua cặp pipe \texttt{stdin}/\texttt{stdout}, nhờ đó toàn bộ bản tin giữa máy khách và máy chủ đều đi qua TCP cổng 5500 ở dạng văn bản rõ ràng, dễ kiểm chứng bằng log hệ thống và Wireshark.
+
+\subsection{Phân tích yêu cầu chức năng}
+
+\subsubsection{Phân quyền vai trò và hạng tài khoản}
+Hệ thống quản lý hai vai trò (\texttt{Role}) và hai hạng tài khoản người dùng (\texttt{Tier}):
+\begin{itemize}[leftmargin=1.1cm,itemsep=3pt]
+  \item \textbf{Quản trị viên (\texttt{ROLE\_ADMIN}):} tạo phiên đấu giá mới (\texttt{CREATE}), hủy phiên trước giờ mở (\texttt{CANCEL}), xem danh sách toàn bộ người dùng (\texttt{USERS}) và tra cứu nhật ký kiểm toán sự kiện của từng phiên (\texttt{LOG}). Quản trị viên có thể vào xem phòng đấu giá với tư cách khán giả (\texttt{SPECTATOR}), không được nộp cọc hay đặt giá.
+  \item \textbf{Người dùng thường (\texttt{ROLE\_USER}):} đăng ký, cập nhật thông tin cá nhân, đổi mật khẩu, xem danh sách và chi tiết phiên, nộp cọc mô phỏng trước giờ mở, tham gia phòng đấu giá (\texttt{BIDDER} nếu đủ điều kiện, ngược lại là \texttt{SPECTATOR}), tố giá, mua trực tiếp, xác nhận hoặc từ chối nhận giải và xem lịch sử các phiên đã tham gia.
+  \item \textbf{Hạng Thường (\texttt{TIER\_THUONG}) và hạng VIP (\texttt{TIER\_VIP}):} mỗi người dùng khởi đầu ở hạng Thường. Khi xác nhận nhận giải thành công, hệ thống cộng điểm tích lũy theo tỉ lệ \textbf{1 VNĐ = 1 điểm}; khi đạt mốc \textbf{50.000.000 điểm}, tài khoản tự động được nâng lên hạng VIP và nhận thông báo tức thì (\texttt{EVT TIER}). Các phiên đặt yêu cầu hạng VIP chỉ cho phép tài khoản VIP nộp cọc và đặt giá.
+\end{itemize}
+
+\subsubsection{Quy tắc nghiệp vụ cốt lõi}
+\begin{itemize}[leftmargin=1.1cm,itemsep=3pt]
+  \item \textbf{Vòng đời phiên đấu giá:} phiên mới tạo ở trạng thái \textit{Sắp mở} (\texttt{ST\_UPCOMING}), có thể bị Admin hủy (\texttt{ST\_CANCELLED}) hoặc tự động mở khi đến giờ (\texttt{ST\_ACTIVE}). Khi hết giờ hoặc có người mua trực tiếp, nếu không có lượt giá thì kết thúc ngay (\texttt{ST\_ENDED / RES\_NO\_BID}); nếu có người thắng thì chuyển sang \textit{Chờ xác nhận} (\texttt{ST\_PENDING}) trước khi chốt cuối (\texttt{ST\_ENDED}).
+  \item \textbf{Tiền cọc mô phỏng:} cố định trong khoảng \textbf{20\%--30\%} giá khởi điểm, làm tròn nửa lên (\texttt{(start\_price $\times$ deposit\_rate + 50) / 100}). Tiền cọc chỉ nộp khi phiên chưa mở (\texttt{ST\_UPCOMING}); tự động hoàn lại khi Admin hủy phiên, khi người tham gia thua cuộc, khi không có ai đặt giá hoặc khi máy chủ khởi động lại giữa phiên.
+  \item \textbf{Đặt giá và bước giá:} lượt đặt đầu tiên phải từ giá khởi điểm trở lên; các lượt sau phải từ giá hiện tại cộng bước giá. Mọi mức giá phải theo \textbf{bội số bước giá}, không vượt trần \textbf{5 bước giá} từ mốc tối thiểu và cấm tự tố giá thủ công (người dẫn đầu chỉ có thể mua trực tiếp nếu còn khả dụng).
+  \item \textbf{Mua trực tiếp (\texttt{BUYNOW}):} giá mua ngay (nếu bật) nằm trong khoảng 5--10 lần giá khởi điểm. Chốt phiên tức thì không gia hạn; tự động bị vô hiệu hóa nếu có lượt đặt giá thủ công chạm hoặc vượt mức mua ngay.
+  \item \textbf{Chống bắn tỉa (Anti-sniping):} khi còn tối đa \textbf{15 giây cuối}, máy chủ phát cảnh báo \texttt{EVT WARN}. Mỗi lượt \texttt{BID} hợp lệ trong 15 giây cuối tự động gia hạn thêm \textbf{+15 giây}, tối đa \textbf{5 lần} mỗi phiên.
+  \item \textbf{Xử phạt vi phạm không trừ điểm:} khi người thắng từ chối nhận giải (\texttt{REJECT}) hoặc quá hạn xác nhận (\texttt{TIMEOUT}), toàn bộ tiền cọc bị tịch thu (\texttt{DEP\_FORFEITED}) và cộng 1 điểm vi phạm. Đủ \textbf{2 điểm vi phạm}, tài khoản bị khóa quyền đấu giá \textbf{24 giờ} (60 giây ở chế độ demo) và đặt lại bộ đếm vi phạm về 0; \textbf{không trừ điểm tích lũy và không hạ hạng VIP}.
+\end{itemize}
+
+\subsection{Phân tích yêu cầu phi chức năng}
+\begin{itemize}[leftmargin=1.1cm,itemsep=3pt]
+  \item \textbf{Hiệu năng và giới hạn chịu tải:} máy chủ đơn luồng \texttt{select()} phải phục vụ đồng thời tới \textbf{1.000 kết nối TCP} (\texttt{MAX\_CLIENTS = 1000}, kiểm tra \texttt{fd < FD\_SETSIZE = 1024}), tối đa \textbf{1.024 tài khoản}, \textbf{512 phiên đấu giá} và \textbf{4.096 bản ghi nộp cọc}. Phản hồi lệnh và broadcast trong phòng phải duy trì độ trễ mức mili giây.
+  \item \textbf{Độ tin cậy và toàn vẹn dữ liệu:} sử dụng mô hình đơn luồng để tuần tự hóa toàn bộ lệnh đấu giá (không race condition); mọi thay đổi nghiệp vụ ghi đồng bộ qua giao dịch SQLite 3 (\texttt{BEGIN IMMEDIATE ... COMMIT}) và hoàn tác bộ nhớ RAM nếu lỗi I/O. Khi máy chủ khởi động lại, phiên \texttt{ST\_ACTIVE} bị gián đoạn được tự động đóng (\texttt{RES\_INTERRUPTED}) và hoàn cọc toàn bộ; phiên \texttt{ST\_PENDING} được bảo toàn hạn xác nhận.
+  \item \textbf{Bảo mật và an toàn vận hành:} mật khẩu băm kèm muối ngẫu nhiên 8 byte bằng OpenSSL EVP (\texttt{salt\$SHA-256}), so sánh thời gian hằng số bằng \texttt{CRYPTO\_memcmp()}; tham số nhạy cảm bị che thành \texttt{pass=***} trong log; kiểm tra làm sạch ký tự \texttt{\textbackslash t}, \texttt{\textbackslash r}, \texttt{\textbackslash n} bằng \texttt{sanitize\_field()} để chống chèn cột giao thức.
+  \item \textbf{Khả năng triển khai mạng LAN và kiểm chứng:} máy chủ lắng nghe trên \texttt{0.0.0.0:<port>} và in danh sách IPv4 LAN lúc khởi động. Hệ thống tách thư mục log theo từng phiên chạy/cổng và tách riêng tệp heartbeat để dễ kiểm tra cùng Wireshark trên cổng TCP 5500.
+\end{itemize}
+
+\subsection{Công nghệ, thư viện và cấu hình hệ thống}
+
+\begin{table}[H]
+\centering
+\caption{Danh mục công nghệ và thư viện sử dụng trong hệ thống}\label{tab:tech-stack}
+\renewcommand{\arraystretch}{1.22}
+\begin{tabular}{p{3.6cm} p{2.8cm} p{7.8cm}}
+\toprule
+\textbf{Thành phần / Thư viện} & \textbf{Tầng sử dụng} & \textbf{Mục đích sử dụng} \\
+\midrule
+Ngôn ngữ C (POSIX Socket) & Lõi Server \& Client & Tạo socket TCP, ghép kênh \texttt{select()}, xử lý tín hiệu \texttt{sigaction}, hai đồng hồ \texttt{clock\_gettime()} \\
+OpenSSL (\texttt{libcrypto}) & Bảo mật Server & Sinh muối ngẫu nhiên (\texttt{RAND\_bytes}), băm \texttt{EVP\_sha256()}, so sánh \texttt{CRYPTO\_memcmp()} \\
+SQLite 3 (\texttt{libsqlite3}) & Lưu trữ bền vững & CSDL nhúng chế độ WAL, prepared statement chống SQL injection, giao dịch ACID \\
+Python 3 (HTTP/SSE) & Cầu nối GUI \& Test & Cung cấp API HTTP + luồng SSE cục bộ nối với \texttt{auction\_client}; chạy test E2E và bot test tải \\
+HTML5 / CSS3 / JS (SPA) & Giao diện Web & Giao diện Admin/User hiện đại, chế độ Sáng/Tối, đồng hồ đếm ngược đồng bộ giờ máy chủ \\
+Wireshark / \texttt{tshark} & Kiểm chứng mạng & Bắt và lọc gói tin TCP cổng 5500, kiểm tra trực tiếp bản tin UTF-8 qua LAN \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Để thuận tiện trình diễn và kiểm thử trong thời gian ngắn mà không thay đổi logic nghiệp vụ, mã nguồn hỗ trợ cờ biên dịch \texttt{-DDEMO\_MODE} (lệnh \texttt{make demo}). Các tham số khác biệt được trình bày tại Bảng~\ref{tab:prod-demo-params}.
+
+\begin{table}[H]
+\centering
+\caption{So sánh tham số vận hành giữa chế độ thường và chế độ Demo}\label{tab:prod-demo-params}
+\renewcommand{\arraystretch}{1.22}
+\begin{tabular}{p{5.5cm} p{3.6cm} p{3.6cm}}
+\toprule
+\textbf{Tham số (\texttt{src/common/common.h})} & \textbf{Chế độ thường (\texttt{make})} & \textbf{Chế độ Demo (\texttt{make demo})} \\
+\midrule
+\texttt{SESSION\_DUR\_MS} (thời lượng phiên) & 60 phút & 2 phút \\
+\texttt{REMIND\_BEFORE\_MS} (nhắc trước mở phiên) & 5 phút & 30 giây \\
+\texttt{CONFIRM\_WIN\_MS} (hạn xác nhận giải) & 120 phút & 60 giây \\
+\texttt{LOCK\_DUR\_MS} (thời gian khóa vi phạm) & 24 giờ & 60 giây \\
+\texttt{WARN\_BEFORE\_MS} (cảnh báo cuối phiên) & 15 giây & 15 giây \\
+\texttt{EXTEND\_STEP\_MS} / \texttt{MAX\_EXTENSIONS} & +15 giây / tối đa 5 lần & +15 giây / tối đa 5 lần \\
+\texttt{PING\_INTERVAL\_MS} / \texttt{IDLE\_TIMEOUT\_MS} & 10 giây / 30 giây & 10 giây / 30 giây \\
+\texttt{VIOLATION\_LIMIT} (ngưỡng khóa) & 2 điểm vi phạm & 2 điểm vi phạm \\
+\texttt{VIP\_POINTS} (ngưỡng hạng VIP) & 50.000.000 điểm & 50.000.000 điểm \\
+\texttt{MAX\_CLIENTS} / \texttt{LISTEN\_BACKLOG} & 1.000 / 256 & 1.000 / 256 \\
+\bottomrule
+\end{tabular}
+\end{table}
+% ==================== END: Chapter 1.tex ====================
+
+\newpage
+% ==================== BEGIN: Chapter 2.tex ====================
+\section{PHÂN TÍCH VÀ THIẾT KẾ HỆ THỐNG}
+
+\subsection{Kiến trúc tổng thể hệ thống}
+Hệ thống được thiết kế theo mô hình Client--Server ba tầng logic (lớp hiển thị, lớp khách TCP, lớp máy chủ + lưu trữ). Điểm đặc biệt là giao diện Web \textbf{không} kết nối WebSocket hay HTTP thẳng tới máy chủ đấu giá, mà mỗi phiên trình duyệt sở hữu một tiến trình C \texttt{auction\_client} riêng thông qua cặp pipe \texttt{stdin}/\texttt{stdout}. Cách tổ chức này đảm bảo mọi lệnh nghiệp vụ đều đi qua TCP cổng 5500 đúng theo yêu cầu học phần Lập trình mạng.
+
+\begin{figure}[H]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+  node distance=0.8cm and 0.95cm,
+  box/.style={draw=BorderGray, rounded corners=4pt, thick, align=center, minimum height=1.25cm, font=\small, inner sep=5pt},
+  gui/.style={box, fill=SoftBlue, draw=DeepBlue, minimum width=2.4cm},
+  bridge/.style={box, fill=SoftBlue, draw=DeepBlue, minimum width=2.6cm},
+  cli/.style={box, fill=SoftAmber, draw=DeepAmber, minimum width=2.4cm},
+  srv/.style={box, fill=SoftRed, draw=HustRed, minimum width=3.3cm, minimum height=1.75cm},
+  store/.style={box, fill=SoftGreen, draw=DeepGreen, minimum width=3.25cm, minimum height=1.0cm},
+  arr/.style={-{Stealth[length=2.4mm]}, thick, color=black!80},
+  biarr/.style={{Stealth[length=2.4mm]}-{Stealth[length=2.4mm]}, thick, color=black!80},
+  lbl/.style={font=\scriptsize, align=center, fill=white, inner sep=1.5pt}
+]
+  % Tang Client
+  \node[gui] (browser) {\textbf{Trình duyệt Web}\\(GUI SPA: HTML/JS)\\Admin \& User};
+  \node[bridge, right=of browser] (bridge) {\textbf{GUI Bridge}\\(\texttt{gui/app.py})\\HTTP + SSE};
+  \node[cli, right=of bridge] (client) {\textbf{auction\_client}\\(C, \texttt{select()})\\STDIN + Socket};
+  \node[cli, below=0.75cm of client, minimum height=0.85cm] (term) {\textbf{Terminal CLI}\\(tùy chọn test tay)};
+
+  % Tang Server
+  \node[srv, right=2.1cm of client] (server) {\textbf{auction\_server (C)}\\Đơn luồng \texttt{select(200ms)}\\Auth $\cdot$ Lobby $\cdot$ Auction\\Tối đa 1.000 client};
+
+  % Tang luu tru
+  \node[store, right=1.1cm of server] (db) {\textbf{SQLite 3 (WAL)}\\4 bảng dữ liệu\\\texttt{data/auction.db}};
+  \node[store, above=0.35cm of db] (ram) {\textbf{RAM Cache}\\(\texttt{g\_users}, \texttt{g\_sessions},\\\texttt{g\_parts}, \texttt{g\_conns})};
+  \node[store, below=0.35cm of db, fill=SoftGray, draw=BorderGray] (log) {\textbf{Hệ thống Log}\\\texttt{logs/run\_.../}\\events \& heartbeat};
+
+  % Khung bao vung LAN
+  \begin{scope}[on background layer]
+    \node[draw=DeepBlue!55, dashed, rounded corners=6pt, fill=SoftBlue!25,
+          fit=(browser)(bridge)(client)(term), inner sep=8pt,
+          label={[font=\scriptsize\bfseries, color=DeepBlue]above:Máy khách (Client / LAN)}] {};
+    \node[draw=HustRed!55, dashed, rounded corners=6pt, fill=SoftRed!20,
+          fit=(server)(ram)(db)(log), inner sep=8pt,
+          label={[font=\scriptsize\bfseries, color=HustRed]above:Máy chủ (Server / 0.0.0.0:5500)}] {};
+  \end{scope}
+
+  % Ket noi
+  \draw[biarr] (browser) -- node[lbl, above]{HTTP\\SSE} (bridge);
+  \draw[biarr] (bridge) -- node[lbl, above]{pipe\\UTF-8} (client);
+  \draw[biarr] (term) -- node[lbl, right]{stdin/\\stdout} (client);
+  \draw[biarr, very thick, color=HustRed] (client) -- node[lbl, above]{\textbf{TCP :5500}\\(\texttt{\textbackslash t} / \texttt{\textbackslash n})\\mạng LAN} (server);
+  \draw[biarr] (server.east |- ram.west) -- (ram.west);
+  \draw[biarr] (server.east |- db.west) -- node[lbl, above]{ACID} (db.west);
+  \draw[arr] (server.east |- log.west) -- (log.west);
+\end{tikzpicture}%
+}
+\caption{Sơ đồ kiến trúc tổng thể hệ thống đấu giá trực tuyến}\label{fig:arch}
+\end{figure}
+
+Hai đồng hồ POSIX độc lập được duy trì xuyên suốt máy chủ và máy khách:
+\begin{itemize}[leftmargin=1.1cm,itemsep=2pt]
+  \item \textbf{\texttt{now\_epoch\_ms()} (\texttt{CLOCK\_REALTIME}):} dùng cho mốc thời gian nghiệp vụ (\texttt{start\_ms}, \texttt{end\_ms}, \texttt{confirm\_deadline\_ms}, \texttt{lock\_until\_ms}) và gửi kèm \texttt{server\_time\_ms} xuống client để mọi máy LAN hiển thị cùng một đồng hồ đếm ngược.
+  \item \textbf{\texttt{now\_mono\_ms()} (\texttt{CLOCK\_MONOTONIC}):} dùng cho chu kỳ \texttt{PING} 10 giây, \texttt{IDLE\_TIMEOUT\_MS} 30 giây và đo độ trễ RTT --- không bị ảnh hưởng khi hệ điều hành điều chỉnh giờ NTP.
+\end{itemize}
+
+\subsection{Thiết kế giao thức ứng dụng TCP}
+Giao thức ứng dụng sử dụng văn bản \textbf{UTF-8} truyền trực tiếp trên TCP cổng 5500:
+\begin{itemize}[leftmargin=1.1cm,itemsep=2pt]
+  \item \textbf{Ký tự kết thúc bản tin:} \texttt{\textbackslash n} (LF). Mỗi kết nối sở hữu bộ đệm \texttt{Conn.in[4096]} để ghép mảnh hoặc tách dòng dính luồng TCP.
+  \item \textbf{Ký tự phân tách trường:} \texttt{\textbackslash t} (Tab). Dữ liệu người dùng nhập vào luôn được lọc bỏ \texttt{\textbackslash t}, \texttt{\textbackslash r}, \texttt{\textbackslash n} bằng \texttt{sanitize\_field()}.
+  \item \textbf{Quy tắc phản hồi FIFO:} mỗi lệnh nhận về \texttt{OK\textbackslash t<CMD>[\textbackslash t...]} hoặc \texttt{ERR\textbackslash t<CMD>\textbackslash t<CODE>\textbackslash t<MSG>}. Các lệnh trả danh sách xuất nhiều dòng \texttt{ITEM\textbackslash t<CMD>\textbackslash t...} và kết thúc bằng \texttt{OK\textbackslash t<CMD>\textbackslash t<COUNT>}. Sự kiện máy chủ chủ động đẩy bắt đầu bằng tiền tố \texttt{EVT\textbackslash t<TYPE>}.
+\end{itemize}
+
+\subsubsection{Danh mục đầy đủ 21 lệnh Client $\rightarrow$ Server}
+
+\begingroup
+\footnotesize
+\renewcommand{\arraystretch}{1.2}
+\begin{longtable}{>{\bfseries}p{2.15cm} p{3.85cm} >{\centering\arraybackslash}p{1.35cm} p{6.2cm}}
+\caption{Danh mục 21 lệnh giao thức từ Client gửi lên Server}\label{tab:proto-cmds}\\
+\toprule
+\textbf{Lệnh} & \textbf{Tham số (\texttt{\textbackslash t})} & \textbf{Quyền} & \textbf{Ý nghĩa và phản hồi chính} \\
+\midrule
+\endfirsthead
+\multicolumn{4}{l}{\textit{(Tiếp theo Bảng~\ref{tab:proto-cmds})}}\\
+\toprule
+\textbf{Lệnh} & \textbf{Tham số (\texttt{\textbackslash t})} & \textbf{Quyền} & \textbf{Ý nghĩa và phản hồi chính} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+PING & \textit{(không)} & Mọi & Giữ kết nối mỗi 10s; server trả \texttt{PONG}. \\
+REGISTER & \texttt{user, pass, phone, email} & Khách & Tạo tài khoản USER; trả \texttt{OK REGISTER <uid>}. \\
+LOGIN & \texttt{user, pass} & Khách & Đăng nhập 1 phiên (đá thiết bị cũ bằng \texttt{EVT KICKED}); trả hồ sơ + phục hồi phòng/nhắc giải. \\
+LOGOUT & \textit{(không)} & Login & Đăng xuất an toàn, giữ nguyên \texttt{leader\_id}. \\
+PROFILE & \textit{(không)} & Login & Xem thông tin tài khoản, hạng, điểm, vi phạm, khóa. \\
+UPDATE & \texttt{phone, email} & Login & Cập nhật SĐT và email (kiểm tra trùng). \\
+PASSWD & \texttt{old, new} & Login & Đổi mật khẩu (băm salt mới OpenSSL EVP). \\
+USERS & \textit{(không)} & Admin & Liệt kê toàn bộ người dùng (\texttt{ITEM USERS}). \\
+CREATE & 12 trường phiên \& SP & Admin & Tạo phiên \texttt{ST\_UPCOMING}, cọc 20--30\%; trả \texttt{OK CREATE <sid> <dep>}. \\
+CANCEL & \texttt{sid} & Admin & Hủy phiên chưa mở, hoàn cọc, đẩy \texttt{EVT CANCELLED/REFUND}. \\
+LIST & \textit{(không)} & Login & Danh sách phiên (13 cột \texttt{ITEM LIST}, kèm \texttt{server\_time\_ms}). \\
+DETAIL & \texttt{sid} & Login & Chi tiết 1 phiên (18 cột gồm cọc cá nhân \& giờ server). \\
+DEPOSIT & \texttt{sid} & User & Nộp cọc mô phỏng trước giờ mở phiên. \\
+HISTORY & \textit{(không)} & User & Lịch sử các phiên đã nộp cọc (\texttt{ITEM HISTORY}). \\
+LOG & \texttt{sid} & Admin & Đọc nhật ký kiểm toán từ bảng \texttt{auction\_logs}. \\
+JOIN & \texttt{sid} & Login & Vào phòng \texttt{ST\_ACTIVE}; trả vai \texttt{BIDDER/SPECTATOR}, \texttt{EVT ROOM} và \texttt{EVT FEED}. \\
+LEAVE & \textit{(không)} & Login & Rời phòng (chặn \texttt{409} nếu đang dẫn giá cao nhất). \\
+BID & \texttt{sid, amount} & Bidder & Tố giá hợp lệ (bội bước, trần 5 bước), broadcast \texttt{ROOM/FEED}, gia hạn +15s nếu 15s cuối. \\
+BUYNOW & \texttt{sid} & Bidder & Mua trực tiếp chốt phiên ngay (\texttt{ST\_PENDING}). \\
+CONFIRM & \texttt{sid} & Thắng & Xác nhận nhận giải, trừ cọc, cộng điểm 1 VNĐ = 1 điểm. \\
+REJECT & \texttt{sid} & Thắng & Từ chối giải, tịch thu cọc, +1 vi phạm (2 $\rightarrow$ khóa). \\
+\end{longtable}
+\endgroup
+
+\subsubsection{Danh mục sự kiện đẩy Server $\rightarrow$ Client (\texttt{EVT}) và mã lỗi}
+
+\begin{table}[H]
+\centering
+\caption{Các sự kiện chủ động đẩy (\texttt{EVT}) từ Server xuống Client}\label{tab:proto-evts}
+\footnotesize
+\renewcommand{\arraystretch}{1.18}
+\begin{tabular}{>{\bfseries}p{2.6cm} p{5.1cm} p{6.6cm}}
+\toprule
+\textbf{Sự kiện} & \textbf{Định dạng trường (\texttt{\textbackslash t})} & \textbf{Phạm vi nhận và mục đích} \\
+\midrule
+EVT KICKED & \texttt{msg} & Kết nối cũ bị ngắt khi đăng nhập nơi khác \\
+EVT REMIND & \texttt{sid, start\_ms, server\_time\_ms} & \texttt{ROLE\_USER} online nhắc trước giờ mở \\
+EVT STARTED & \texttt{sid, end\_ms, server\_time\_ms} & Thông báo phiên vừa mở sang \texttt{ST\_ACTIVE} \\
+EVT CANCELLED & \texttt{sid} & Người đã cọc khi Admin hủy phiên \\
+EVT ROOM & \texttt{sid, price, leader, end\_ms, now, ext} & Cả phòng cập nhật giá/dẫn đầu/thời gian \\
+EVT FEED & \texttt{sid, ts\_ms, event, user, detail} & Cả phòng \& client mới \texttt{JOIN} đồng bộ lịch sử \\
+EVT OUTBID & \texttt{sid, new\_price, new\_leader} & Đích danh người vừa bị vượt giá \\
+EVT WARN & \texttt{sid, end\_ms, server\_time\_ms} & Cả phòng khi còn $\le 15$ giây cuối \\
+EVT ENDED & \texttt{sid, result, winner, price} & Cả phòng khi phiên đóng do hết giờ/\texttt{BUYNOW} \\
+EVT WIN & \texttt{sid, price, dep, remain, ddl, now} & Đích danh người thắng (kèm hạn xác nhận) \\
+EVT REFUND & \texttt{sid, amount} & Đích danh người được hoàn cọc \\
+EVT FORFEIT & \texttt{sid, amount} & Đích danh người thắng bị tịch thu cọc \\
+EVT TIER & \texttt{new\_tier, points} & Đích danh khi đạt 50 triệu điểm lên VIP \\
+EVT PENALTY & \texttt{lock\_until\_ms} & Đích danh khi đủ 2 vi phạm bị khóa đấu giá \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[H]
+\centering
+\caption{Bảng mã lỗi chuẩn hóa trong phản hồi \texttt{ERR}}\label{tab:err-codes}
+\renewcommand{\arraystretch}{1.18}
+\begin{tabular}{>{\centering\bfseries}p{1.6cm} p{4.2cm} p{8.3cm}}
+\toprule
+\textbf{Mã lỗi} & \textbf{Phân loại} & \textbf{Tình huống phát sinh tiêu biểu} \\
+\midrule
+400 & Sai cú pháp / tham số & Sai số cột \texttt{\textbackslash t}, sai định dạng ngày/SĐT/email, tràn số \\
+401 & Xác thực thất bại & Sai tên đăng nhập hoặc mật khẩu khi \texttt{LOGIN}/\texttt{PASSWD} \\
+403 & Không đủ quyền & Chưa đăng nhập, User gọi lệnh Admin, không đủ hạng/đang khóa \\
+404 & Không tìm thấy & Mã phiên \texttt{sid} không tồn tại \\
+409 & Xung đột trạng thái & Trùng user/SĐT/email, đã login, đang dẫn giá muốn rời phòng, tự tố giá \\
+422 & Vi phạm luật nghiệp vụ & Giá dưới mức tối thiểu, vượt trần 5 bước, sai bội bước giá, cọc sai 20--30\% \\
+500 & Lỗi tài nguyên / hệ thống & Đầy \texttt{MAX\_USERS}/\texttt{MAX\_SESSIONS}/\texttt{MAX\_PARTS} hoặc lỗi ghi SQLite \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsubsection{Sơ đồ tuần tự giao tiếp Client--Server}
+
+\begin{figure}[H]
+\centering
+\resizebox{0.96\textwidth}{!}{%
+\begin{tikzpicture}[
+  font=\footnotesize,
+  actor/.style={draw=DeepBlue, fill=SoftBlue, thick, rounded corners=3pt, minimum width=2.4cm, minimum height=0.75cm, align=center},
+  srvbox/.style={draw=HustRed, fill=SoftRed, thick, rounded corners=3pt, minimum width=2.6cm, minimum height=0.75cm, align=center},
+  dbbox/.style={draw=DeepGreen, fill=SoftGreen, thick, rounded corners=3pt, minimum width=2.3cm, minimum height=0.75cm, align=center},
+  msg/.style={-{Stealth[length=2.1mm]}, semithick},
+  reply/.style={-{Stealth[length=2.1mm]}, semithick, dashed, color=black!75},
+  note/.style={font=\scriptsize, fill=white, inner sep=1pt}
+]
+  \node[actor] (A) at (0,0) {\textbf{Client A}\\(Bidder)};
+  \node[actor] (B) at (3.8,0) {\textbf{Client B}\\(Bidder)};
+  \node[srvbox] (S) at (8.0,0) {\textbf{auction\_server}\\(1 luồng \texttt{select()})};
+  \node[dbbox] (D) at (11.9,0) {\textbf{SQLite 3}\\(WAL)};
+
+  \draw[gray, dashed] (A) -- (0,-10.1);
+  \draw[gray, dashed] (B) -- (3.8,-10.1);
+  \draw[gray, dashed] (S) -- (8.0,-10.1);
+  \draw[gray, dashed] (D) -- (11.9,-10.1);
+
+  \draw[msg] (0,-0.9) -- node[note, above]{\texttt{LOGIN / DEPOSIT / JOIN}} (8.0,-0.9);
+  \draw[msg, color=DeepGreen] (8.0,-1.35) -- node[note, above]{BEGIN/COMMIT} (11.9,-1.35);
+  \draw[reply] (8.0,-1.85) -- node[note, above]{\texttt{OK JOIN + EVT ROOM + EVT FEED}} (0,-1.85);
+
+  \draw[msg] (0,-2.6) -- node[note, above]{\texttt{BID sid 1000000}} (8.0,-2.6);
+  \draw[msg, color=DeepGreen] (8.0,-3.05) -- node[note, above]{save session + log BID} (11.9,-3.05);
+  \draw[reply] (8.0,-3.55) -- node[note, above]{\texttt{OK BID} + \texttt{EVT ROOM/FEED}} (0,-3.55);
+  \draw[reply] (8.0,-4.0) -- node[note, above]{\texttt{EVT ROOM/FEED}} (3.8,-4.0);
+
+  \draw[msg, color=HustRed] (3.8,-4.75) -- node[note, above]{\texttt{BID sid 1000000} (trùng)} (8.0,-4.75);
+  \draw[reply, color=HustRed] (8.0,-5.2) -- node[note, above]{\texttt{ERR 422 Min=1100000}} (3.8,-5.2);
+
+  \draw[msg] (3.8,-5.95) -- node[note, above]{\texttt{BID sid 1200000} (15s cuối)} (8.0,-5.95);
+  \node[draw=DeepAmber, fill=SoftAmber, rounded corners=2pt, font=\scriptsize, align=center] at (8.0,-6.48) {Gia hạn +15s (tối đa 5 lần)};
+  \draw[reply] (8.0,-7.05) -- node[note, above]{\texttt{EVT ROOM/FEED} + \texttt{EVT OUTBID}} (0,-7.05);
+
+  \draw[reply, color=DeepAmber] (8.0,-7.7) -- node[note, above]{\texttt{EVT WARN} (15s cuối) $\rightarrow$ hết giờ \texttt{EVT ENDED}} (0,-7.7);
+  \draw[reply, color=DeepBlue] (8.0,-8.2) -- node[note, above]{\texttt{EVT WIN} (hạn xác nhận)} (3.8,-8.2);
+  \draw[reply] (8.0,-8.6) -- node[note, above]{\texttt{EVT REFUND} (người thua)} (0,-8.6);
+
+  \draw[msg] (3.8,-9.25) -- node[note, above]{\texttt{CONFIRM sid}} (8.0,-9.25);
+  \draw[msg, color=DeepGreen] (8.0,-9.55) -- node[note, above]{trừ cọc, +điểm} (11.9,-9.55);
+  \draw[reply, color=DeepGreen] (8.0,-9.9) -- node[note, above]{\texttt{OK CONFIRM} (+ \texttt{EVT TIER} nếu đủ 50M)} (3.8,-9.9);
+\end{tikzpicture}%
+}
+\caption{Sơ đồ tuần tự giao tiếp Client--Server trong một phiên đấu giá hoàn chỉnh}\label{fig:seq-diagram}
+\end{figure}
+
+\subsection{Thiết kế máy trạng thái phiên đấu giá và tiền cọc}
+Mọi chuyển đổi trạng thái phiên và tiền cọc đều được kiểm soát nghiêm ngặt trên máy chủ đơn luồng và ghi đồng bộ xuống SQLite trước khi phát sự kiện ra mạng.
+
+\begin{figure}[H]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+  state/.style={draw=DeepBlue, fill=SoftBlue, thick, rounded corners=6pt, minimum width=2.5cm, minimum height=0.95cm, align=center, font=\scriptsize\bfseries},
+  term/.style={draw=HustRed, fill=SoftRed, thick, rounded corners=6pt, minimum width=2.4cm, minimum height=0.9cm, align=center, font=\scriptsize\bfseries},
+  dep/.style={draw=DeepGreen, fill=SoftGreen, thick, rounded corners=5pt, minimum width=2.3cm, minimum height=0.82cm, align=center, font=\scriptsize\bfseries},
+  arr/.style={-{Stealth[length=2.2mm]}, thick, color=black!80},
+  elbl/.style={font=\tiny, align=center, fill=white, inner sep=1pt}
+]
+  % Hang 1: Vong doi phien
+  \node[font=\small\bfseries, color=DeepBlue, anchor=west] at (-1.1,1.35) {a) Vòng đời phiên đấu giá (\texttt{SessionStatus})};
+  \node[state] (up) at (0,0) {ST\_UPCOMING\\(Sắp mở)};
+  \node[state, right=1.8cm of up] (act) {ST\_ACTIVE\\(Đang đấu giá)};
+  \node[state, right=1.8cm of act, fill=SoftAmber, draw=DeepAmber] (pend) {ST\_PENDING\\(Chờ xác nhận)};
+  \node[term, right=2.0cm of pend, yshift=0.55cm, draw=DeepGreen, fill=SoftGreen] (won) {ST\_ENDED\\(RES\_WON)};
+  \node[term, right=2.0cm of pend, yshift=-0.55cm] (rej) {ST\_ENDED\\(RES\_REJECTED)};
+  \node[term, below=1.0cm of up] (can) {ST\_CANCELLED\\(Đã hủy)};
+  \node[term, below=1.0cm of act] (nb) {ST\_ENDED\\(NO\_BID / INTERRUPTED)};
+
+  \draw[arr] (-1.7,0) -- node[elbl, above]{CREATE} (up);
+  \draw[arr] (up) -- node[elbl, right]{CANCEL} (can);
+  \draw[arr] (up) -- node[elbl, above]{\texttt{now >= start\_ms}} (act);
+  \draw[arr] (act) -- node[elbl, above]{hết giờ (có giá)\\hoặc \texttt{BUYNOW}} (pend);
+  \draw[arr] (act) -- node[elbl, right]{hết giờ 0 giá /\\restart server} (nb);
+  \draw[arr] (pend) -- node[elbl, above]{CONFIRM} (won);
+  \draw[arr] (pend) -- node[elbl, below]{REJECT / TIMEOUT} (rej);
+
+  % Hang 2: Vong doi tien coc
+  \node[font=\small\bfseries, color=DeepGreen, anchor=west] at (-1.1,-3.25) {b) Vòng đời tiền cọc mô phỏng (\texttt{DepositStatus})};
+  \node[dep, fill=SoftGray, draw=BorderGray] (d0) at (0,-4.75) {DEP\_NONE};
+  \node[dep, right=1.9cm of d0] (d1) {DEP\_PAID\\(Đã nộp cọc)};
+  \node[dep, right=2.8cm of d1, yshift=1.0cm, fill=SoftBlue, draw=DeepBlue] (d2) {DEP\_REFUNDED\\(Hoàn cọc)};
+  \node[dep, right=2.8cm of d1] (d3) {DEP\_DEDUCTED\\(Trừ vào giá chốt)};
+  \node[dep, right=2.8cm of d1, yshift=-1.0cm, fill=SoftRed, draw=HustRed] (d4) {DEP\_FORFEITED\\(Tịch thu cọc)};
+
+  \draw[arr] (d0) -- node[elbl, above]{DEPOSIT\\(\texttt{ST\_UPCOMING})} (d1);
+  \draw[arr] (d1.east) -- node[elbl, above, sloped]{CANCEL / thua /\\NO\_BID / restart} (d2.west);
+  \draw[arr] (d1.east) -- node[elbl, above]{Thắng \texttt{CONFIRM}} (d3.west);
+  \draw[arr] (d1.east) -- node[elbl, below, sloped]{Thắng \texttt{REJECT/TIMEOUT}} (d4.west);
+\end{tikzpicture}%
+}
+\caption{Máy trạng thái phiên đấu giá và vòng đời tiền cọc mô phỏng}\label{fig:state-machine}
+\end{figure}
+
+\subsection{Thiết kế Cơ sở dữ liệu SQLite 3 (STT 16 --- Cả nhóm)}
+Hệ thống sử dụng \textbf{SQLite 3} tại tệp \texttt{data/auction.db} với bốn cấu hình \texttt{PRAGMA} cốt lõi:
+\begin{itemize}[leftmargin=1.1cm,itemsep=2pt]
+  \item \texttt{PRAGMA journal\_mode = WAL;}: bật nhật ký ghi trước (Write-Ahead Logging) tăng tốc ghi đồng thời và đảm bảo an toàn khi mất điện.
+  \item \texttt{PRAGMA synchronous = NORMAL;}: cân bằng tốt giữa hiệu năng và độ bền vững trên WAL.
+  \item \texttt{PRAGMA foreign\_keys = ON;}: cưỡng chế ràng buộc khóa ngoại giữa 4 bảng.
+  \item \texttt{PRAGMA busy\_timeout = 3000;}: chờ tối đa 3 giây nếu tệp DB tạm bận thay vì báo lỗi ngay.
+\end{itemize}
+
+\begin{table}[H]
+\centering
+\caption{Thiết kế chi tiết 4 bảng trong CSDL SQLite 3}\label{tab:db-schema}
+\footnotesize
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{>{\bfseries}p{2.5cm} p{2.9cm} p{8.8cm}}
+\toprule
+\textbf{Bảng} & \textbf{Khóa \& Ràng buộc} & \textbf{Các cột chính và vai trò} \\
+\midrule
+users & PK \texttt{id} (AUTO); UNIQUE \texttt{username, phone, email}; CHECK \texttt{points, violations $\ge 0$} & \texttt{pass\_hash} (\texttt{salt\$SHA-256}), \texttt{role} (0 User / 1 Admin), \texttt{points}, \texttt{violations}, \texttt{lock\_until\_ms}, \texttt{created\_at\_ms}. \\
+\midrule
+sessions & PK \texttt{id} (AUTO); IDX \texttt{status, code}; CHECK \texttt{deposit\_rate $\in$ [20,30]} & Thông tin sản phẩm (\texttt{code, name, image, condition\_txt, origin, rules}), \texttt{min\_tier}, \texttt{status}, \texttt{result}, mốc giờ (\texttt{start\_ms, end\_ms, confirm\_deadline\_ms}), giá (\texttt{start\_price, step, buy\_price, deposit\_amount, price}), \texttt{leader\_id}, \texttt{extensions}, \texttt{winner\_id}, cờ \texttt{reminded, warned}. \\
+\midrule
+participants & PK kép \texttt{(session\_id, user\_id)}; FK tới \texttt{sessions, users} & Lưu trạng thái tiền cọc mô phỏng \texttt{deposit\_status} (0 NONE, 1 PAID, 2 REFUNDED, 3 DEDUCTED, 4 FORFEITED) cho từng cặp người dùng --- phiên. \\
+\midrule
+auction\_logs & PK \texttt{id} (AUTO); FK \texttt{session\_id}; IDX \texttt{(session\_id, id)} & Nhật ký kiểm toán bất biến (\texttt{ts\_ms, event\_type, user\_id, username, detail}) phục vụ lệnh \texttt{LOG} (Admin) và đồng bộ \texttt{EVT FEED} khi người dùng vào/quay lại phòng. \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\resizebox{0.96\textwidth}{!}{%
+\begin{tikzpicture}[
+  tbl/.style={draw=DeepBlue, thick, rounded corners=3pt, fill=white, inner sep=0pt, font=\scriptsize, anchor=north west},
+  hdr/.style={fill=SoftBlue, text=DeepBlue, font=\scriptsize\bfseries, minimum height=0.58cm, align=center},
+  rel/.style={thick, color=HustRed},
+  lbl/.style={font=\tiny\bfseries, fill=white, inner sep=1pt, color=HustRed}
+]
+  \node[tbl] (users) at (0,0) {
+    \begin{tabular}{l}
+      \multicolumn{1}{c}{\cellcolor{SoftBlue}\textbf{\color{DeepBlue} users}}\\ \hline
+      \textbf{PK} \texttt{id : INTEGER} \\
+      \texttt{username : TEXT (UQ)} \\
+      \texttt{pass\_hash : TEXT} \\
+      \texttt{phone, email : TEXT (UQ)} \\
+      \texttt{role, points : INT} \\
+      \texttt{violations : INT} \\
+      \texttt{lock\_until\_ms : INT} \\
+    \end{tabular}
+  };
+
+  \node[tbl] (parts) at (4.7,0) {
+    \begin{tabular}{l}
+      \multicolumn{1}{c}{\cellcolor{SoftGreen}\textbf{\color{DeepGreen} participants}}\\ \hline
+      \textbf{PK,FK} \texttt{session\_id : INT} \\
+      \textbf{PK,FK} \texttt{user\_id : INT} \\
+      \texttt{deposit\_status : INT} \\
+      \textit{(0 NONE, 1 PAID, 2 REFUND,} \\
+      \textit{\ 3 DEDUCT, 4 FORFEIT)} \\
+    \end{tabular}
+  };
+
+  \node[tbl] (sessions) at (9.5,0) {
+    \begin{tabular}{l}
+      \multicolumn{1}{c}{\cellcolor{SoftAmber}\textbf{\color{DeepAmber} sessions}}\\ \hline
+      \textbf{PK} \texttt{id : INTEGER} \\
+      \texttt{code, name, origin : TEXT} \\
+      \texttt{min\_tier, status, result} \\
+      \texttt{start\_ms, end\_ms : INT} \\
+      \texttt{start\_price, step : INT} \\
+      \texttt{buy\_price, deposit\_rate} \\
+      \texttt{price, leader\_id, winner\_id} \\
+      \texttt{extensions, warned, reminded} \\
+    \end{tabular}
+  };
+
+  \node[tbl] (logs) at (4.7,-3.65) {
+    \begin{tabular}{l}
+      \multicolumn{1}{c}{\cellcolor{SoftRed}\textbf{\color{HustRed} auction\_logs}}\\ \hline
+      \textbf{PK} \texttt{id : INTEGER} \\
+      \textbf{FK} \texttt{session\_id : INT} \\
+      \texttt{ts\_ms : INTEGER} \\
+      \texttt{event\_type : TEXT} \\
+      \texttt{user\_id : INT} \\
+      \texttt{username, detail : TEXT} \\
+    \end{tabular}
+  };
+
+  % Quan he
+  \draw[rel] (users.east |- 0,-0.8) -- node[lbl, above]{1 : N} (parts.west |- 0,-0.8);
+  \draw[rel] (sessions.west |- 0,-0.8) -- node[lbl, above]{1 : N} (parts.east |- 0,-0.8);
+  \draw[rel] (sessions.south) |- node[lbl, pos=0.72, above]{1 : N} (logs.east);
+\end{tikzpicture}%
+}
+\caption{Sơ đồ quan hệ thực thể (ERD) 4 bảng CSDL SQLite 3}\label{fig:erd}
+\end{figure}
+
+\subsection{Thiết kế Giao diện Web cục bộ (STT 11 --- Cả nhóm)}
+Giao diện Web gồm ba thành phần gọn nhẹ, không dùng framework JavaScript nặng:
+\begin{itemize}[leftmargin=1.1cm,itemsep=2pt]
+  \item \textbf{\texttt{gui/bridge.py}:} quản lý tiến trình con \texttt{./auction\_client <host> <port> -v} cho từng phiên trình duyệt, gửi lệnh qua \texttt{stdin} và đọc phản hồi dòng từ \texttt{stdout} rồi đẩy vào hàng đợi sự kiện.
+  \item \textbf{\texttt{gui/app.py}:} máy chủ HTTP cục bộ (mặc định cổng 8080) cung cấp API \texttt{POST /api/cmd}, \texttt{GET /api/events} (luồng Server-Sent Events hỗ trợ \texttt{Last-Event-ID}) và phục vụ tệp tĩnh.
+  \item \textbf{\texttt{gui/static/}:} giao diện một trang (SPA) phân tách rõ bảng điều khiển Admin và khu vực sảnh chờ / phòng đấu giá / hồ sơ của User, hỗ trợ chế độ Sáng/Tối và đồng bộ đồng hồ đếm ngược bằng \texttt{clockOffsetMs = server\_time\_ms - Date.now()}.
+\end{itemize}
+% ==================== END: Chapter 2.tex ====================
+
+\newpage
+% ==================== BEGIN: Chapter 3.tex ====================
+\section{CHI TIẾT TRIỂN KHAI CÁC TÍNH NĂNG THEO THÀNH VIÊN}
+\begingroup
+\setlength{\parskip}{3.5pt}
+\setlist[itemize]{itemsep=1pt,topsep=2pt}
+
+Chương này trình bày chi tiết cách cài đặt, cấu trúc dữ liệu, luồng xử lý và cơ chế xử lý ngoại lệ của toàn bộ \textbf{20 tính năng} theo đúng phân công trong Bảng~\ref{tab:duty-roster}.
+
+\subsection{Phần thực hiện của Đỗ Hồng Nhân (20235797) --- 13 điểm riêng}
+
+\subsubsection{STT 1 (2đ): Xử lý truyền dòng (\texttt{src/common/net.c}, \texttt{server\_main.c})}
+TCP là giao thức hướng luồng byte (stream-oriented), không giữ ranh giới thông điệp nên một bản tin có thể bị cắt làm nhiều lần \texttt{recv()} hoặc nhiều bản tin dính vào nhau trong một lần đọc. Để xử lý triệt để:
+\begin{itemize}[leftmargin=1.1cm,itemsep=2pt]
+  \item Mỗi kết nối \texttt{Conn} giữ bộ đệm riêng \texttt{in[4096]} và biến đếm \texttt{in\_len}.
+  \item Trong \texttt{on\_readable()}, dữ liệu mới được nối vào cuối \texttt{c->in + c->in\_len}. Vòng lặp \texttt{while} dùng \texttt{memchr(c->in, '\textbackslash n', c->in\_len)} để tách từng dòng hoàn chỉnh, thay \texttt{'\textbackslash n'} bằng \texttt{'\textbackslash 0'}, loại bỏ \texttt{'\textbackslash r'} nếu có và chuyển cho \texttt{dispatch\_line()}.
+  \item Phần byte thừa chưa gặp \texttt{'\textbackslash n'} được dồn lên đầu bộ đệm bằng \texttt{memmove()}. Nếu \texttt{in\_len == IN\_BUF\_SIZE} mà vẫn chưa có \texttt{'\textbackslash n'}, server ngắt kết nối ngay với lý do \texttt{line\_overflow} để chống tấn công làm tràn bộ đệm.
+  \item Phía gửi dùng \texttt{send\_all()} lặp cho tới khi gửi đủ byte (bỏ qua \texttt{EINTR}), kết hợp cờ \texttt{MSG\_NOSIGNAL} và bỏ qua \texttt{SIGPIPE} để không làm sập tiến trình khi client đột ngột rút dây.
+\end{itemize}
+
+\subsubsection{STT 2 (3đ): Cơ chế vào/ra socket trên server (\texttt{src/server/server\_main.c})}
+Server chạy \textbf{một luồng duy nhất} bằng \texttt{select()} với timeout 200\,ms, quản lý mảng cố định \texttt{g\_conns[MAX\_CLIENTS]} (\texttt{MAX\_CLIENTS = 1000}). Lý do đặt giới hạn 1.000 là vì macro \texttt{FD\_SETSIZE} trên POSIX mặc định là 1.024 descriptor; trừ đi 3 fd chuẩn, fd SQLite WAL, fd tệp log và \texttt{listenfd}, khoảng 1.000 kết nối đảm bảo an toàn tuyệt đối khi gọi \texttt{FD\_SET}.
+\begin{itemize}[leftmargin=1.1cm,itemsep=2pt]
+  \item \textbf{Socket lắng nghe non-blocking:} bật \texttt{SO\_REUSEADDR}, bind \texttt{0.0.0.0:<port>}, \texttt{ioctl(FIONBIO)}, \texttt{listen(256)}. Mỗi vòng lặp gọi \texttt{accept\_client()} rút hết hàng đợi tới khi gặp \texttt{EAGAIN/EWOULDBLOCK}. Trên socket vừa accept, server \textbf{tắt \texttt{FIONBIO}} (tránh lỗi kế thừa non-blocking trên macOS), bật \texttt{TCP\_NODELAY} và đặt \texttt{SO\_SNDTIMEO = 300 ms} để một client chậm không làm treo toàn server.
+  \item \textbf{Thứ tự xử lý trong mỗi vòng \texttt{select()}:} (1) \texttt{tick\_idle(now\_mono)} ngắt slot im lặng $> 30$ giây; (2) \texttt{tick\_lobby(now\_epoch)} nhắc lịch và mở phiên; (3) \texttt{tick\_auction(now\_epoch)} phát \texttt{WARN}/đóng phiên/quá hạn; (4) \texttt{on\_readable()} cho các socket sẵn sàng; (5) \texttt{accept\_client()} cuối vòng. Sau mỗi lệnh, server kiểm tra \texttt{if (c->fd < 0) break;} để tránh truy cập socket đã bị đá hoặc đóng.
+  \item \textbf{Chấp nhận \texttt{PING/PONG}:} \texttt{dispatch\_line()} trả \texttt{PONG} ngay, ghi vào tệp heartbeat riêng và cập nhật \texttt{last\_seen\_ms = now\_mono\_ms()}.
+\end{itemize}
+
+\subsubsection{STT 3 (3đ): Đăng ký và quản lý tài khoản (\texttt{src/server/auth.c}, \texttt{state.c})}
+\begin{itemize}[leftmargin=1.1cm,itemsep=2pt]
+  \item \textbf{Bảo mật mật khẩu:} \texttt{hash\_password()} sinh 8 byte ngẫu nhiên bằng \texttt{RAND\_bytes}, đổi sang hex 16 ký tự làm salt rồi băm \texttt{EVP\_sha256()} chuỗi \texttt{"<salt16>\$<plain>"}, lưu định dạng \texttt{"<salt16>\$<sha256\_64hex>"}. \texttt{verify\_password()} băm lại và so sánh bằng \texttt{CRYPTO\_memcmp()} chống timing attack.
+  \item \textbf{Các lệnh quản lý:} \texttt{REGISTER} kiểm tra độ dài username (3--31 ký tự), mật khẩu (6--128 ký tự), định dạng SĐT/email và chống trùng trên toàn bộ \texttt{g\_users[]}; \texttt{PROFILE} trả hồ sơ cá nhân; \texttt{UPDATE} cập nhật SĐT/email (backup struct RAM trước khi ghi DB để rollback nếu lỗi); \texttt{PASSWD} xác minh mật khẩu cũ trước khi cấp salt mới; \texttt{USERS} (Admin-only) xuất toàn bộ tài khoản kèm cờ \texttt{online}.
+\end{itemize}
+
+\subsubsection{STT 4 (2đ): Đăng nhập và quản lý phiên (\texttt{src/server/auth.c})}
+Hệ thống duy trì ánh xạ hai chiều \texttt{Conn.user\_id $\leftrightarrow$ User.conn\_idx} trực tiếp trong RAM, áp dụng chính sách \textbf{1 phiên hoạt động trên mỗi tài khoản}:
+\begin{itemize}[leftmargin=1.1cm,itemsep=2pt]
+  \item Khi \texttt{LOGIN} đúng mà tài khoản đang online tại kết nối cũ, server gửi \texttt{EVT KICKED} tới kết nối cũ và ngắt socket đó trước khi gắn slot mới.
+  \item Sau khi trả \texttt{OK LOGIN}, server tự kiểm tra nếu \texttt{room\_id} vẫn thuộc phiên \texttt{ST\_ACTIVE} thì đẩy lại \texttt{EVT ROOM} và \texttt{EVT FEED} để phục hồi trạng thái phòng; nếu không thì đặt \texttt{room\_id = -1}. Đồng thời server quét các phiên \texttt{ST\_PENDING} mà người dùng đang là \texttt{winner\_id} để gửi nhắc \texttt{EVT WIN} còn hạn.
+  \item Khi \texttt{LOGOUT} hoặc mất mạng (\texttt{disconnect\_conn()}), server gỡ liên kết kết nối nhưng \textbf{bảo toàn \texttt{Session.leader\_id}} và (khi rớt mạng) giữ nguyên \texttt{u->room\_id} để hỗ trợ reconnect mượt mà.
+\end{itemize}
+
+\subsubsection{STT 19 (3đ): Hệ thống ghi log (\texttt{src/common/logger.h}, \texttt{logger.c})}
+Mỗi lần khởi chạy server tạo tự động một thư mục riêng \texttt{logs/run\_YYYYMMDD\_HHMMSS\_port<port>/} kèm thư mục con \texttt{clients/}, ghi marker \texttt{logs/.current\_run\_port<port>} và cập nhật symlink \texttt{logs/latest} (có kiểm tra giá trị trả về tương thích GCC 11 \texttt{-Werror=unused-result}).
+\begin{itemize}[leftmargin=1.1cm,itemsep=2pt]
+  \item \textbf{Tách biệt rõ ràng tệp log:} \texttt{01\_server\_events.log} chỉ lưu sự kiện nghiệp vụ (\texttt{BOOT}, \texttt{NET}, \texttt{AUTH}, \texttt{LOBBY}, \texttt{ROOM}, \texttt{DB}); \texttt{02\_server\_heartbeat.log} mở lười khi có lệnh \texttt{PING/PONG} đầu tiên để không làm nhiễu console và log nghiệp vụ.
+  \item \textbf{Log phía client:} xuất ra \texttt{stderr} (giữ sạch \texttt{stdout} pipe nối GUI), lưu vào \texttt{clients/} cùng run hoặc \texttt{logs/clients\_lan/} nếu chạy trên máy LAN khác. Định dạng chuẩn \texttt{[HH:MM:SS.mmm] [TAG] nội dung} kèm \texttt{[IP:port]}, hỗ trợ cờ \texttt{-v} và che mật khẩu (\texttt{pass=***}).
+\end{itemize}
+
+\subsection{Phần thực hiện của Trịnh Đức Trung (20235854) --- 9 điểm riêng}
+
+\subsubsection{STT 5 (2đ): Client TCP và kiểm thử đầu cuối (\texttt{src/client/client.c})}
+Tiến trình \texttt{auction\_client} được cài đặt tinh gọn, bám sát kiến thức lập trình mạng cơ bản:
+\begin{itemize}[leftmargin=1.1cm,itemsep=2pt]
+  \item \textbf{Kết nối IPv4:} hàm \texttt{connect\_to\_server()} chuyển đổi \texttt{"localhost"} thành \texttt{"127.0.0.1"}, dùng \texttt{inet\_pton()} kiểm tra địa chỉ IPv4 hợp lệ, tạo socket TCP (kiểm tra \texttt{fd < FD\_SETSIZE}) và gọi \texttt{connect()} blocking tiêu chuẩn --- không dùng các cơ chế phức tạp như \texttt{getaddrinfo()} hay \texttt{SIGALRM}/\texttt{alarm()}.
+  \item \textbf{Ghép kênh \texttt{select()}:} vòng lặp chính theo dõi đồng thời \texttt{STDIN\_FILENO} và \texttt{sockfd} với timeout 200\,ms. Mọi lệnh đọc từ stdin được chuẩn hóa ký tự \texttt{'\textbackslash r'} (giữ nguyên \texttt{'\textbackslash t'}), gửi qua \texttt{send\_all()} và ghi log \texttt{TX} có che mật khẩu ở các lệnh \texttt{REGISTER}, \texttt{LOGIN}, \texttt{PASSWD}.
+  \item \textbf{Heartbeat và tách luồng GUI:} định kỳ mỗi \textbf{10 giây} (\texttt{now\_mono\_ms()}), client tự gửi \texttt{PING\textbackslash n}. Khi nhận \texttt{PONG}, client nuốt nội bộ và ghi vào log heartbeat để không làm nhiễu \texttt{stdout} của Web GUI; các dòng giao thức khác được in nguyên văn ra \texttt{stdout} chế độ line-buffered. Nếu quá \textbf{30 giây} không nhận bất kỳ byte nào từ server, client tự ngắt sạch.
+  \item \textbf{Bộ kiểm thử và kiểm tra LAN đi kèm:} \texttt{tests/test\_e2e.py} (kiểm thử toàn bộ luồng nghiệp vụ đầu-cuối), \texttt{tests/test\_client\_lobby.py} (kiểm thử chức năng \texttt{client.c} A1--A5 và \texttt{lobby.c} B1--B6 không cần giao diện) và \texttt{scripts/lan-check.sh} (liệt kê IP LAN và kiểm tra mở cổng TCP 5500).
+\end{itemize}
+
+\subsubsection{STT 6 (2đ): Tạo phiên và vật phẩm đấu giá (\texttt{src/server/lobby.c})}
+\begin{itemize}[leftmargin=1.1cm,itemsep=2pt]
+  \item Lệnh \texttt{CREATE} (Admin-only) nhận 12 trường: mã SP, tên SP, ảnh, tình trạng, xuất xứ, quy định riêng, hạng tối thiểu, giờ mở (\texttt{start\_ms}), giá khởi điểm, bước giá, giá mua ngay và tỉ lệ cọc.
+  \item Kiểm tra chặt chẽ: giá khởi điểm $> 0$ và $\le 10^{12}$ VNĐ; bước giá tối thiểu 10\% giá khởi điểm; giá mua ngay bằng 0 (tắt) hoặc trong đoạn $[5\times, 10\times]$ giá khởi điểm; tỉ lệ cọc thuộc $[20, 30]$; mã sản phẩm chưa bị khóa bởi hàm \texttt{code\_in\_use()} (cho phép tái đấu giá SP của phiên đã hủy hoặc không có người thắng); giờ mở phải ở tương lai.
+  \item Tiền cọc tính làm tròn nửa lên \texttt{(start\_price $\times$ deposit\_rate + 50) / 100}. Ghi đồng bộ bảng \texttt{sessions} và \texttt{auction\_logs} (\texttt{"CREATE"}) trong giao dịch SQLite.
+  \item Hàm \texttt{tick\_lobby(now\_epoch)} chạy mỗi vòng \texttt{select()}: trước giờ mở 5 phút (30s demo), gửi \texttt{EVT REMIND} duy nhất một lần tới các tài khoản \texttt{ROLE\_USER} đang online; khi \texttt{now\_epoch >= start\_ms}, tự động chuyển \texttt{ST\_UPCOMING $\rightarrow$ ST\_ACTIVE}, gán \texttt{end\_ms = now\_epoch + SESSION\_DUR\_MS} và thông báo \texttt{EVT STARTED}.
+\end{itemize}
+
+\subsubsection{STT 7 (1đ): Liệt kê và xem chi tiết phiên (\texttt{src/server/lobby.c})}
+\begin{itemize}[leftmargin=1.1cm,itemsep=2pt]
+  \item \textbf{\texttt{LIST}:} xuất mỗi phiên một dòng \texttt{ITEM\textbackslash tLIST} gồm \textbf{13 cột} (mã phiên, mã SP, tên SP, hạng, trạng thái, kết quả, giờ mở, giờ kết thúc, giá khởi điểm, bước giá, giá hiện tại, tên người dẫn đầu hoặc \texttt{"-"}, và \texttt{server\_time\_ms}), kết thúc bằng \texttt{OK\textbackslash tLIST\textbackslash t<count>}.
+  \item \textbf{\texttt{DETAIL\textbackslash t<sid>}:} trả dòng \texttt{OK\textbackslash tDETAIL} gồm \textbf{18 cột} (đầy đủ mô tả sản phẩm, tỉ lệ/tiền cọc, \texttt{deposit\_status} cá nhân của chính người hỏi --- \texttt{DEP\_NONE} nếu chưa nộp cọc --- và \texttt{server\_time\_ms}).
+\end{itemize}
+
+\subsubsection{STT 8 (2đ): Nộp cọc và kiểm soát quyền tham gia phòng (\texttt{src/server/lobby.c})}
+\begin{itemize}[leftmargin=1.1cm,itemsep=2pt]
+  \item Lệnh \texttt{DEPOSIT\textbackslash t<sid>} chỉ cho phép \texttt{ROLE\_USER} khi phiên ở \texttt{ST\_UPCOMING}, người dùng đủ hạng phòng, không đang bị khóa đấu giá và chưa ở trạng thái \texttt{DEP\_PAID}. Trạng thái cọc được lưu qua transaction SQLite kèm audit log \texttt{"DEPOSIT"}.
+  \item Hàm dùng chung \texttt{can\_bid(user\_id, session\_id, now\_epoch, reason)} kiểm tra chính xác \textbf{5 điều kiện} trước khi cấp vai \texttt{BIDDER} hoặc chấp nhận \texttt{BID/BUYNOW}: (1) là \texttt{ROLE\_USER} (không phải Admin); (2) đủ hạng \texttt{min\_tier} (Thường/VIP); (3) không bị khóa (\texttt{lock\_until\_ms <= now\_epoch}); (4) không có phiên \texttt{ST\_PENDING} nào đang chờ xác nhận nhận giải; (5) đã nộp cọc hợp lệ (\texttt{DEP\_PAID}).
+\end{itemize}
+
+\subsubsection{STT 9 (1đ): Hủy phiên chưa mở và hoàn cọc (\texttt{src/server/lobby.c})}
+Lệnh \texttt{CANCEL\textbackslash t<sid>} (Admin-only) chỉ chấp nhận phiên ở trạng thái \texttt{ST\_UPCOMING}. Trong cùng một giao dịch SQLite, server đổi \texttt{status = ST\_CANCELLED}, duyệt toàn bộ bản ghi \texttt{g\_parts[]} có \texttt{DEP\_PAID} chuyển sang \texttt{DEP\_REFUNDED} và ghi log \texttt{"CANCEL"} cùng từng dòng \texttt{"REFUND"}. Sau commit, server trả \texttt{OK\textbackslash tCANCEL\textbackslash t<sid>}, đẩy \texttt{EVT CANCELLED} và \texttt{EVT REFUND} tới các người dùng đã nộp cọc (nếu đang online). Do \texttt{code\_in\_use()} không khóa mã SP ở trạng thái \texttt{ST\_CANCELLED}, Admin có thể tạo ngay phiên mới với mã sản phẩm đó.
+
+\subsubsection{STT 10 (1đ): Xem lịch sử và nhật ký kiểm toán (\texttt{src/server/lobby.c})}
+\begin{itemize}[leftmargin=1.1cm,itemsep=2pt]
+  \item \textbf{\texttt{HISTORY}} (User): lọc các bản ghi \texttt{g\_parts[]} của chính người dùng đã từng nộp cọc (\texttt{DEP\_PAID/REFUNDED/DEDUCTED/FORFEITED}) và xuất từng dòng \texttt{ITEM\textbackslash tHISTORY} (7 cột) kết thúc bằng \texttt{OK\textbackslash tHISTORY\textbackslash t<count>}.
+  \item \textbf{\texttt{LOG\textbackslash t<sid>}} (Admin-only): gọi \texttt{db\_send\_logs()} truy vấn trực tiếp từ bảng \texttt{auction\_logs} theo \texttt{ORDER BY id ASC}, trả từng dòng \texttt{ITEM\textbackslash tLOG} giúp kiểm toán minh bạch kể cả sau khi server khởi động lại.
+\end{itemize}
+
+\subsection{Phần thực hiện của Nguyễn Khắc Thanh Liêm (20235764) --- 11 điểm riêng}
+
+\subsubsection{STT 12 (1đ): Tham gia và rời phòng đấu giá (\texttt{src/server/auction.c})}
+\begin{itemize}[leftmargin=1.1cm,itemsep=2pt]
+  \item \textbf{\texttt{JOIN\textbackslash t<sid>}:} chỉ cho phép khi phiên đang \texttt{ST\_ACTIVE}. Áp dụng luật \textbf{1 phòng đối với \texttt{BIDDER}} (muốn sang phòng khác phải \texttt{LEAVE} trước) và \textbf{chặn cứng chuyển phòng hoặc \texttt{LEAVE} với mã \texttt{409}} nếu người dùng đang giữ giá cao nhất (\texttt{leader\_id == u->id}) trong phiên hiện tại. Ngược lại, \texttt{SPECTATOR} và Admin được tự do chuyển phòng.
+  \item Server phân vai \texttt{BIDDER/SPECTATOR} qua \texttt{can\_bid()}, trả \texttt{OK JOIN}, đẩy \texttt{EVT ROOM} và gọi \texttt{db\_send\_room\_feed()} phát lại toàn bộ lịch sử công khai của phòng (\texttt{EVT FEED}) để người vào muộn hoặc quay lại phòng luôn thấy diễn biến đồng nhất với mọi người khác.
+  \item \textbf{\texttt{LEAVE}:} từ chối \texttt{409} nếu không ở trong phòng hoặc đang giữ giá cao nhất; hợp lệ thì đặt \texttt{room\_id = -1} và trả \texttt{OK LEAVE <old\_sid>}.
+\end{itemize}
+
+\subsubsection{STT 13 (3đ): Tố giá (\texttt{src/server/auction.c})}
+Hàm \texttt{cmd\_bid()} kiểm tra tuần tự: phiên \texttt{ST\_ACTIVE}, quyền \texttt{BIDDER}, cấm tự tố giá (\texttt{409}), giá tối thiểu \texttt{min\_bid} (\texttt{start\_price} nếu chưa có ai đặt, ngược lại \texttt{price + step}), trần tối đa \textbf{5 bước giá} (\texttt{max\_bid = min\_bid + 4 $\times$ step}) và \textbf{bội số bước giá} (\texttt{(amount - min\_bid) \% step == 0}). Sai điều kiện trả \texttt{422} kèm mức giá tối thiểu mới nhất.
+
+Khi hợp lệ, server sao lưu \texttt{Session}, cập nhật giá và người dẫn đầu, tắt cờ mua ngay nếu \texttt{price >= buy\_price} (ghi log \texttt{BUYNOW\_OFF}), áp dụng gia hạn nếu đang ở 15 giây cuối, rồi ghi toàn bộ trong một transaction SQLite (rollback cả DB lẫn RAM nếu lỗi). Sau commit, server trả \texttt{OK BID}, broadcast \texttt{EVT ROOM} và \texttt{EVT FEED} cho cả phòng (cô lập lỗi từng socket bằng \texttt{send\_line\_fd()}), đồng thời gửi \texttt{EVT OUTBID} đích danh cho người vừa bị vượt giá.
+
+\subsubsection{STT 14 (1đ): Mua trực tiếp (\texttt{src/server/auction.c})}
+Lệnh \texttt{BUYNOW\textbackslash t<sid>} kiểm tra phiên \texttt{ST\_ACTIVE}, quyền \texttt{BIDDER} và điều kiện \texttt{buy\_now\_avail(s)} (được bật và giá hiện tại chưa chạm mức mua ngay). Cho phép cả người đang dẫn đầu sử dụng. Server đặt \texttt{price = buy\_price}, \texttt{leader\_id = u->id} và gọi ngay \texttt{close\_auction()} (không gia hạn thời gian), chuyển phiên sang \texttt{ST\_PENDING}, broadcast \texttt{EVT ENDED} và từ chối mọi lệnh đặt giá đến sau.
+
+\subsubsection{STT 15 (3đ): Thông báo gần hết giờ và reset thời gian (\texttt{src/server/auction.c})}
+Hàm \texttt{tick\_auction(now\_epoch)} chạy ở mỗi chu kỳ \texttt{select()}:
+\begin{itemize}[leftmargin=1.1cm,itemsep=2pt]
+  \item Với phiên \texttt{ST\_ACTIVE}: khi \texttt{end\_ms - now\_epoch <= 15000 ms} và \texttt{warned == 0}, đánh dấu \texttt{warned = 1} và broadcast \texttt{EVT WARN} cho cả phòng.
+  \item Khi có \texttt{BID} hợp lệ trong 15 giây cuối và \texttt{extensions < 5}: cộng \texttt{end\_ms += 15000 ms}, tăng \texttt{extensions}, đặt lại \texttt{warned = 0} để cảnh báo lại ở 15 giây cuối mới và ghi log \texttt{EXTEND}.
+  \item Khi \texttt{now\_epoch >= end\_ms}: gọi \texttt{close\_auction(..., "TIMEUP", NULL)} để đóng phiên chính xác.
+\end{itemize}
+
+\subsubsection{STT 17 (1đ): Xác nhận nhận giải và xử lý cọc sau phiên (\texttt{src/server/auction.c})}
+\begin{itemize}[leftmargin=1.1cm,itemsep=2pt]
+  \item \textbf{Trong \texttt{close\_auction()}:} nếu có người thắng, phiên sang \texttt{ST\_PENDING} kèm \texttt{confirm\_deadline\_ms}; toàn bộ người thua được hoàn cọc tức thì (\texttt{DEP\_REFUNDED} + \texttt{EVT REFUND}); người thắng nhận \texttt{EVT WIN} gồm giá chốt, tiền cọc và số tiền còn lại phải trả. Đặt \texttt{room\_id = -1} cho mọi thành viên trong phòng.
+  \item \textbf{\texttt{CONFIRM\textbackslash t<sid>}:} chỉ người thắng khi \texttt{ST\_PENDING}. Chuyển \texttt{ST\_ENDED / RES\_WON / DEP\_DEDUCTED}, trừ cọc vào giá chốt và ghi giao dịch SQLite.
+  \item \textbf{\texttt{REJECT\textbackslash t<sid>} hoặc quá hạn \texttt{TIMEOUT}:} gọi \texttt{reject\_prize()}, chuyển \texttt{ST\_ENDED / RES\_REJECTED / DEP\_FORFEITED}, tịch thu toàn bộ tiền cọc và gửi \texttt{EVT FORFEIT}.
+\end{itemize}
+
+\subsubsection{STT 18 (1đ): Tích điểm nâng hạng VIP và xử phạt khóa đấu giá (\texttt{src/server/auction.c})}
+\begin{itemize}[leftmargin=1.1cm,itemsep=2pt]
+  \item Khi \texttt{CONFIRM} thành công: cộng \texttt{u->points += s->price} (tỉ lệ \textbf{1 VNĐ = 1 điểm}). Nếu trước đó là \texttt{TIER\_THUONG} và sau khi cộng đạt \texttt{$\ge$ 50.000.000 điểm}, hệ thống tự nâng lên \texttt{TIER\_VIP}, ghi log \texttt{"TIER"} và gửi \texttt{EVT TIER}.
+  \item Khi \texttt{REJECT} hoặc \texttt{TIMEOUT}: tăng \texttt{violations++}. Nếu đạt \texttt{VIOLATION\_LIMIT = 2}, đặt \texttt{lock\_until\_ms = now\_epoch + LOCK\_DUR\_MS} (24 giờ thường / 60 giây demo), reset \texttt{violations = 0}, ghi log \texttt{"LOCK"} và gửi \texttt{EVT PENALTY}. Điểm tích lũy và hạng VIP tuyệt đối không bị trừ hay hạ.
+\end{itemize}
+
+\subsubsection{STT 20 (1đ): Test tải cho phòng đấu giá (\texttt{tests/test\_load\_bots.py})}
+Viết bộ bot bất đồng bộ bằng Python \texttt{asyncio} mô phỏng bốn kịch bản tải thực tế: \texttt{conn} (kiểm tra ngưỡng kết nối TCP), \texttt{room} (50--991 bot cùng tham gia một phòng gửi \texttt{BID}/\texttt{BUYNOW}), \texttt{limits} (mở tới 512 phiên tối đa) và \texttt{multi} (mở 490 phòng đấu giá song song). Chương trình đo thông lượng (\texttt{Bids/s}, \texttt{Events/s}), độ trễ \texttt{p50/p95/p99} của phản hồi và broadcast, đồng thời kiểm chứng không mất gói và không sai thứ tự giá.
+
+\subsection{Phần thực hiện chung của Cả nhóm --- 8 điểm chung}
+
+\subsubsection{STT 11 (3đ): Giao diện người dùng Web GUI cục bộ (\texttt{gui/})}
+Nhóm xây dựng giao diện Web SPA thuần (HTML/CSS/JS) chạy cục bộ tại cổng 8080 kết nối qua \texttt{gui/app.py} và \texttt{gui/bridge.py} tới tiến trình C \texttt{auction\_client}. Giao diện bao gồm màn hình đăng nhập/đăng ký (kèm cấu hình host/port LAN), trang sảnh chờ hiển thị danh sách phiên với đồng hồ đếm ngược đồng bộ giờ máy chủ, màn hình chi tiết/nộp cọc, phòng đấu giá trực tiếp (bảng giá, nút đặt nhanh, mua ngay, diễn biến \texttt{EVT FEED}), trang lịch sử/hồ sơ và bảng điều khiển Admin (tạo/hủy phiên, danh sách người dùng, xem log kiểm toán SQLite), hỗ trợ cả chế độ Sáng và Tối.
+
+\subsubsection{STT 16 (5đ): Triển khai CSDL SQLite 3 và khôi phục gián đoạn (\texttt{src/server/db.c})}
+Tầng CSDL tuân thủ mô hình \textbf{Write-Through} kết hợp bộ nhớ đệm RAM: khi khởi động, \texttt{db\_init()} tạo schema 4 bảng (chế độ WAL), nạp toàn bộ dữ liệu vào RAM (\texttt{load\_all\_tables()}), tự khởi tạo tài khoản \texttt{admin/admin123} nếu chưa có Admin (\texttt{seed\_default\_admin()}), và chạy \texttt{recover\_interrupted()} đóng mọi phiên \texttt{ST\_ACTIVE} bị dở dang sang \texttt{ST\_ENDED / RES\_INTERRUPTED} kèm hoàn cọc toàn bộ \texttt{DEP\_PAID $\rightarrow$ DEP\_REFUNDED} trong một transaction duy nhất (giữ nguyên các phiên \texttt{ST\_PENDING} chờ xác nhận).
+\endgroup
+% ==================== END: Chapter 3.tex ====================
+
+\newpage
+% ==================== BEGIN: Chapter 4.tex ====================
+\section{KIỂM THỬ, ĐÁNH GIÁ HIỆU NĂNG VÀ KẾT LUẬN}
+
+\subsection{Kiểm thử đơn vị và kiểm thử tích hợp đầu-cuối}
+Để bảo đảm toàn bộ luồng nghiệp vụ hoạt động chính xác sau mỗi lần sửa đổi, hệ thống được kiểm chứng bằng ba bộ test tự động độc lập (chạy trên tệp DB tạm riêng biệt, không ảnh hưởng dữ liệu người dùng thật tại \texttt{data/auction.db}).
+
+\begin{table}[H]
+\centering
+\caption{Tổng hợp kết quả kiểm thử đơn vị và tích hợp đầu-cuối}\label{tab:test-results}
+\renewcommand{\arraystretch}{1.22}
+\footnotesize
+\begin{tabular}{p{4.3cm} p{2.1cm} p{6.2cm} >{\centering\arraybackslash}p{1.3cm}}
+\toprule
+\textbf{Bộ kiểm thử} & \textbf{Lệnh chạy} & \textbf{Phạm vi kiểm tra chính} & \textbf{Kết quả} \\
+\midrule
+\texttt{tests/test\_db.c} & \texttt{make test-db} & Khởi tạo schema 4 bảng, seed Admin, CRUD \texttt{users/sessions/parts}, rollback transaction, \texttt{recover\_interrupted()} & \textbf{\color{DeepGreen} PASS} \\
+\midrule
+\texttt{tests/test\_client\_\allowbreak lobby.py} & \texttt{python3} \newline \textit{(CLI)} & Kiểm thử lõi \texttt{client.c} (kết nối, \texttt{localhost}, IP lỗi, che mật khẩu, \texttt{PING/PONG}) và \texttt{lobby.c} (\texttt{CREATE/LIST/DETAIL/\allowbreak DEPOSIT/CANCEL/\allowbreak HISTORY/LOG}) & \textbf{\color{DeepGreen} PASS} \\
+\midrule
+\texttt{tests/test\_e2e.py} & \texttt{python3} \newline \textit{(CLI)} & Toàn bộ kịch bản từ đăng ký, đá 1 phiên, tạo phiên, nộp cọc, \texttt{JOIN/LEAVE}, chặn rời khi dẫn giá, \texttt{BID}, gia hạn +15s, \texttt{BUYNOW}, \texttt{CONFIRM/REJECT}, VIP \& khóa 2 vi phạm & \textbf{\color{DeepGreen} PASS} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Kiểm thử mạng LAN nhiều máy và kiểm chứng Wireshark}
+Trong thử nghiệm demo trên nhiều máy cùng mạng LAN, máy chủ chạy \texttt{make demo \&\& ./auction\_server 5500 -v}, in danh sách địa chỉ IPv4 LAN trong dòng log \texttt{[BOOT]} (ví dụ \texttt{192.168.0.106:5500}). Các máy khách sử dụng \texttt{./scripts/lan-check.sh client <IP\_LAN> 5500} để xác nhận thông cổng TCP 5500 trước khi mở \texttt{auction\_client} hoặc Web GUI.
+
+Trên Wireshark (bắt trên card \texttt{en0}/\texttt{eth0} khi demo LAN hoặc \texttt{lo0} khi chạy cục bộ), bộ lọc sạch chuẩn giúp loại bỏ hoàn toàn gói ACK rỗng và nhịp giữ kết nối \texttt{PING/PONG}:
+\begin{lstlisting}
+tcp.port == 5500 && tcp.len > 0 && tcp.payload != 50:49:4e:47:0a && tcp.payload != 50:4f:4e:47:0a
+\end{lstlisting}
+Nhóm thực hiện đối chiếu chéo ba nguồn dữ liệu độc lập cho từng nghiệp vụ: (1) luồng TCP Stream UTF-8 trên \textbf{Wireshark}, (2) tệp log sự kiện \texttt{logs/run\_.../01\_server\_events.log} và tệp heartbeat \texttt{02\_server\_heartbeat.log}, và (3) các bản ghi kiểm toán bất biến trong bảng \texttt{auction\_logs} của SQLite. Mọi bản tin lệnh, phản hồi, sự kiện \texttt{EVT} và trạng thái tiền cọc đều khớp hoàn toàn.
+
+\subsection{Kết quả kiểm thử độ tải thực tế}
+Chương trình \texttt{tests/test\_load\_bots.py} được chạy trực tiếp với máy chủ \texttt{auction\_server} (biên dịch \texttt{-O2}) để đo ngưỡng chịu tải tối đa trên cả bốn chiều: số kết nối TCP đồng thời, số người trong một phòng đấu giá, số phiên mở tối đa và số phòng hoạt động song song.
+
+\begin{table}[H]
+\centering
+\caption{Kết quả đo năng lực chịu tải thực tế (\texttt{tests/test\_load\_bots.py})}\label{tab:load-results}
+\footnotesize
+\renewcommand{\arraystretch}{1.24}
+\begin{tabular}{>{\bfseries}p{1.8cm} p{3.1cm} p{2.7cm} p{3.0cm} p{3.4cm}}
+\toprule
+\textbf{Kịch bản} & \textbf{Quy mô đạt tối đa} & \textbf{Thông lượng} & \textbf{Độ trễ p95} & \textbf{Độ tin cậy} \\
+\midrule
+CONN & 1.000 / 1.020 client TCP & Từ chối sạch ở \#1001 & connect: 1,4\,ms \newline PING/PONG: 0,8\,ms & 0 kết nối rớt \\
+\midrule
+ROOM & 991 bot / 1 phòng \newline (792 BIDDER, 199 SPECT.) & 29.743 sự kiện \newline (\textbf{192.644 evt/s}) & BID p95: 31,9\,ms & 991/991 đồng bộ \newline 0 mất gói, 0 lỗi \\
+\midrule
+LIMITS & 512 / 512 phiên tối đa & Trả lỗi \#513 \texttt{ERR 500} & LIST 512 phiên: 2,1\,ms & Bảo vệ đúng trần \texttt{MAX\_SESSIONS} \\
+\midrule
+MULTI & 490 phòng $\times$ 2 bot \newline (\textbf{980 bot song song}) & 980/980 BID OK \newline (\textbf{16.425 bid/s}) & BID p95: 27,2\,ms \newline LIST: 6,2\,ms & 486.570 sự kiện \newline 0 sai phòng, 0 mất \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[scale=0.95]
+  % Bieu do trai: Quy mo toi da (don vi: bot / ket noi / phien)
+  \begin{scope}[xshift=0cm]
+    \node[font=\small\bfseries, color=DeepBlue] at (2.9, 4.75) {a) Quy mô chịu tải tối đa};
+    \draw[->, thick] (0,0) -- (6.0,0);
+    \draw[->, thick] (0,0) -- (0,3.9) node[above, font=\scriptsize]{Số lượng};
+    \foreach \y/\lbl in {0.7/200, 1.4/400, 2.1/600, 2.8/800, 3.5/1000} {
+      \draw[gray!30, dashed] (0,\y) -- (5.8,\y);
+      \node[left, font=\scriptsize] at (0,\y) {\lbl};
+    }
+    % Bars: height = value / 1000 * 3.5
+    \fill[DeepBlue!80] (0.45,0) rectangle (1.35, 3.50);
+    \node[above, font=\scriptsize\bfseries] at (0.9, 3.50) {1.000};
+    \node[below, font=\scriptsize] at (0.9, 0) {CONN};
+
+    \fill[HustRed!80] (1.85,0) rectangle (2.75, 3.47);
+    \node[above, font=\scriptsize\bfseries] at (2.3, 3.47) {991};
+    \node[below, font=\scriptsize] at (2.3, 0) {ROOM};
+
+    \fill[DeepGreen!80] (3.25,0) rectangle (4.15, 3.43);
+    \node[above, font=\scriptsize\bfseries] at (3.7, 3.43) {980};
+    \node[below, font=\scriptsize] at (3.7, 0) {MULTI};
+
+    \fill[DeepAmber!85] (4.65,0) rectangle (5.55, 1.79);
+    \node[above, font=\scriptsize\bfseries] at (5.1, 1.79) {512};
+    \node[below, font=\scriptsize] at (5.1, 0) {LIMITS};
+  \end{scope}
+
+  % Bieu do phai: Do tre p95 (don vi: ms)
+  \begin{scope}[xshift=7.8cm]
+    \node[font=\small\bfseries, color=HustRed] at (2.9, 4.75) {b) Độ trễ p95 (ms, càng thấp càng tốt)};
+    \draw[->, thick] (0,0) -- (6.0,0);
+    \draw[->, thick] (0,0) -- (0,3.9) node[above, font=\scriptsize]{ms};
+    \foreach \y/\lbl in {0.875/10, 1.75/20, 2.625/30, 3.5/40} {
+      \draw[gray!30, dashed] (0,\y) -- (5.8,\y);
+      \node[left, font=\scriptsize] at (0,\y) {\lbl};
+    }
+    % Bars: height = ms / 40 * 3.5
+    \fill[DeepBlue!80] (0.45,0) rectangle (1.35, 0.1225);
+    \node[above, font=\scriptsize\bfseries] at (0.9, 0.14) {1,4};
+    \node[below, font=\scriptsize, align=center] at (0.9, 0) {Connect};
+
+    \fill[DeepAmber!85] (1.85,0) rectangle (2.75, 0.1837);
+    \node[above, font=\scriptsize\bfseries] at (2.3, 0.20) {2,1};
+    \node[below, font=\scriptsize, align=center] at (2.3, 0) {LIST\\(512)};
+
+    \fill[DeepGreen!80] (3.25,0) rectangle (4.15, 2.38);
+    \node[above, font=\scriptsize\bfseries] at (3.7, 2.38) {27,2};
+    \node[below, font=\scriptsize, align=center] at (3.7, 0) {BID\\MULTI};
+
+    \fill[HustRed!80] (4.65,0) rectangle (5.55, 2.79);
+    \node[above, font=\scriptsize\bfseries] at (5.1, 2.79) {31,9};
+    \node[below, font=\scriptsize, align=center] at (5.1, 0) {BID\\ROOM};
+  \end{scope}
+\end{tikzpicture}%
+}
+\caption{Trực quan hóa quy mô tải tối đa và độ trễ p95 của 4 kịch bản kiểm thử}\label{fig:load-chart}
+\end{figure}
+
+Số liệu đo cho thấy mô hình \textbf{đơn luồng \texttt{select()}} hoàn toàn đáp ứng mượt mà quy mô gần 1.000 người dùng đồng thời trên một phòng đấu giá hoặc gần 500 phòng song song với độ trễ p95 dưới 32\,ms và không xảy ra bất kỳ lỗi mất gói hay xung đột giá nào.
+
+\subsection{Đánh giá tổng kết, hạn chế và hướng phát triển}
+
+\subsubsection{Ưu điểm đạt được}
+\begin{itemize}[leftmargin=1.1cm,itemsep=2pt]
+  \item Đáp ứng đầy đủ \textbf{20/20 tính năng} (41 điểm tính năng) theo đặc tả, tuân thủ chuẩn lập trình mạng POSIX TCP thuần và hoạt động ổn định trên cả macOS và Ubuntu Linux.
+  \item Kiến trúc đơn luồng kết hợp Write-Through SQLite WAL giúp mã nguồn đơn giản, dễ kiểm soát, không phát sinh race condition hay deadlock và khôi phục sạch sau sự cố.
+  \item Hệ thống log phân thư mục, tách heartbeat và bộ công cụ kiểm thử tự động / Wireshark giúp việc gỡ lỗi và trình diễn trên mạng LAN minh bạch, trực quan.
+\end{itemize}
+
+\subsubsection{Hạn chế hiện tại}
+\begin{itemize}[leftmargin=1.1cm,itemsep=2pt]
+  \item \textbf{Giới hạn \texttt{FD\_SETSIZE = 1024}:} sử dụng \texttt{select()} giới hạn số kết nối đồng thời ở ngưỡng $\sim$1.000 client và chi phí duyệt tuyến tính \texttt{O(n)} mỗi vòng lặp.
+  \item \textbf{Giao thức TCP văn bản thuần chưa mã hóa TLS:} giúp dễ đọc khi kiểm chứng Wireshark trong môi trường học tập, nhưng khi triển khai Internet công cộng có nguy cơ bị nghe lén mật khẩu và gói tin.
+  \item \textbf{Thanh toán và tiền cọc mô phỏng:} mới dừng ở trạng thái logic trong CSDL, chưa tích hợp cổng thanh toán thật.
+\end{itemize}
+
+\subsubsection{Hướng phát triển}
+\begin{itemize}[leftmargin=1.1cm,itemsep=2pt]
+  \item Nâng cấp cơ chế ghép kênh I/O từ \texttt{select()} sang \texttt{epoll()} (Linux) hoặc \texttt{kqueue()} (macOS) kết hợp băm chỉ mục theo \texttt{fd} để vượt giới hạn 1.000 kết nối.
+  \item Bổ sung lớp mã hóa \textbf{TLS (OpenSSL SSL/TLS)} cho kênh TCP khi triển khai ngoài mạng LAN nội bộ.
+  \item Chuyển đổi cấu trúc lưu trữ phiên/người dùng sang băm hoặc CSDL máy chủ (PostgreSQL) khi cần chạy nhiều tiến trình server cân bằng tải, đồng thời tích hợp cổng thanh toán trực tuyến thực tế.
+\end{itemize}
+% ==================== END: Chapter 4.tex ====================
+
+\newpage
+
+\phantomsection\addcontentsline{toc}{section}{\numberline{}TÀI LIỆU THAM KHẢO}
+\begin{thebibliography}{00}
+\bibitem{b1} W. Richard Stevens, Bill Fenner, Andrew M. Rudoff, \textit{UNIX Network Programming, Volume 1: The Sockets Networking API}, 3rd Edition, Addison-Wesley, 2004.
+\bibitem{b2} Brian ``Beej'' Hall, \textit{Beej's Guide to Network Programming --- Using Internet Sockets}, 2024. \url{https://beej.us/guide/bgnet/}
+\bibitem{b3} W. Eddy (Ed.), \textit{Transmission Control Protocol (TCP)}, RFC 9293, IETF, 2022.
+\bibitem{b4} SQLite Consortium, \textit{Write-Ahead Logging (WAL) and Transaction Documentation}, SQLite 3. \url{https://www.sqlite.org/wal.html}
+\bibitem{b5} OpenSSL Project, \textit{OpenSSL EVP Digest and CRYPTO\_memcmp Manual Pages}, OpenSSL 3.x. \url{https://www.openssl.org/docs/}
+\bibitem{b6} Wireshark Foundation, \textit{Wireshark User's Guide --- Capture and Display Filters}. \url{https://www.wireshark.org/docs/}
+\bibitem{b7} The IEEE and The Open Group, \textit{POSIX.1-2017: select, socket, clock\_gettime, sigaction}. \url{https://pubs.opengroup.org/onlinepubs/9699919799/}
+\end{thebibliography}
+
+\newpage
+% ==================== BEGIN: Appendix.tex ====================
+\section*{PHỤ LỤC}
+\phantomsection\addcontentsline{toc}{section}{\numberline{}PHỤ LỤC}
+
+\subsection*{Phụ lục A: Hướng dẫn biên dịch và chạy demo}
+
+\noindent\textbf{Yêu cầu môi trường:} trình biên dịch \texttt{gcc} (hỗ trợ C11/POSIX), thư viện \texttt{libsqlite3-dev} và \texttt{libssl-dev} (trên Ubuntu Linux) hoặc OpenSSL/SQLite3 qua Homebrew/SDK (trên macOS), và Python 3.
+
+\begin{lstlisting}[language=bash]
+# 1. Bien dich che do thuong (60 phut/phien, khoa 24h)
+make
+
+# 2. Bien dich che do Demo (2 phut/phien, nhac 30s, xac nhan 60s, khoa 60s)
+make demo
+
+# 3. Khoi chay Server (lang nghe tren moi card mang LAN cong 5500, bat log chi tiet)
+./auction_server 5500 -v
+
+# 4. Khoi chay Web GUI cuc bo (mo trinh duyet tai http://127.0.0.1:8080)
+make gui
+
+# 5. Ket noi CLI tu may khach khac cung mang LAN (thay <IP_LAN> tu dong [BOOT])
+./scripts/lan-check.sh client <IP_LAN> 5500
+./auction_client <IP_LAN> 5500 -v
+
+# 6. Chay cac bo kiem thu tu dong
+make test-db
+python3 tests/test_client_lobby.py
+python3 tests/test_e2e.py
+\end{lstlisting}
+
+\subsection*{Phụ lục B: Tổ chức cây thư mục mã nguồn và ánh xạ phụ trách}
+
+\begingroup
+\renewcommand{\thetable}{PL.\arabic{table}}
+\setcounter{table}{0}
+\begin{table}[H]
+\centering
+\caption{Cấu trúc tệp mã nguồn chính và thành viên phụ trách}\label{tab:repo-map}
+\footnotesize
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{p{5.0cm} p{2.7cm} p{6.6cm}}
+\toprule
+\textbf{Đường dẫn tệp} & \textbf{Phụ trách} & \textbf{Chức năng chính} \\
+\midrule
+\texttt{src/common/common.h, server.h} & Đỗ Hồng Nhân & Hằng số, enum, 4 struct dùng chung, nguyên mẫu hàm \\
+\texttt{src/common/net.c, state.c} & Đỗ Hồng Nhân & \texttt{send\_all}, hai đồng hồ POSIX, RAM cache, băm mật khẩu OpenSSL \\
+\texttt{src/common/logger.h, logger.c} & Đỗ Hồng Nhân & Hệ thống ghi log phân thư mục và tách heartbeat \\
+\texttt{src/server/server\_main.c} & Đỗ Hồng Nhân & Vòng lặp \texttt{select()}, \texttt{accept()}, \texttt{PING/PONG}, idle timeout \\
+\texttt{src/server/auth.c} & Đỗ Hồng Nhân & \texttt{REGISTER, LOGIN, LOGOUT, PROFILE, UPDATE, PASSWD, USERS} \\
+\midrule
+\texttt{src/client/client.c} & Trịnh Đức Trung & Client TCP đơn luồng \texttt{select()} nối terminal/GUI pipe \\
+\texttt{src/server/lobby.c} & Trịnh Đức Trung & \texttt{CREATE, LIST, DETAIL, DEPOSIT, CANCEL, HISTORY, LOG, can\_bid, tick\_lobby} \\
+\texttt{tests/test\_e2e.py, test\_client\_lobby.py} & Trịnh Đức Trung & Bộ kiểm thử E2E và kiểm thử client/lobby tự động \\
+\texttt{scripts/lan-check.sh} & Trịnh Đức Trung & Script kiểm tra IP LAN và kết nối cổng TCP 5500 \\
+\midrule
+\texttt{src/server/auction.c} & N.K. Thanh Liêm & \texttt{JOIN, LEAVE, BID, BUYNOW, CONFIRM, REJECT, tick\_auction}, broadcast \\
+\texttt{src/server/db.h, db.c} & Cả nhóm (Liêm) & Tầng SQLite 3 WAL 4 bảng, transaction ACID, crash recovery \\
+\texttt{tests/test\_db.c, test\_load\_bots.py} & N.K. Thanh Liêm & Unit test CSDL và bộ bot kiểm thử tải 4 kịch bản \\
+\midrule
+\texttt{gui/app.py, bridge.py, static/*} & Cả nhóm & Web GUI cục bộ HTTP/SSE nối pipe \texttt{auction\_client} \\
+\texttt{doc/report-latex/*} & Nhóm 11 & Báo cáo bài tập lớn dạng LaTeX và tệp PDF \\
+\bottomrule
+\end{tabular}
+\end{table}
+\endgroup
+% ==================== END: Appendix.tex ====================
+
+
+\end{document}
