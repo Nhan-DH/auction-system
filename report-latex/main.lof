@@ -1,0 +1,5 @@
+\contentsline {figure}{\numberline {2.1}{\ignorespaces Sơ đồ kiến trúc tổng thể hệ thống đấu giá trực tuyến}}{5}{figure.caption.11}%
+\contentsline {figure}{\numberline {2.2}{\ignorespaces Sơ đồ tuần tự giao tiếp Client--Server trong một phiên đấu giá hoàn chỉnh}}{10}{figure.caption.14}%
+\contentsline {figure}{\numberline {2.3}{\ignorespaces Máy trạng thái phiên đấu giá và vòng đời tiền cọc mô phỏng}}{11}{figure.caption.15}%
+\contentsline {figure}{\numberline {2.4}{\ignorespaces Sơ đồ quan hệ thực thể (ERD) 4 bảng CSDL SQLite 3}}{13}{figure.caption.17}%
+\contentsline {figure}{\numberline {4.1}{\ignorespaces Trực quan hóa quy mô tải tối đa và độ trễ p95 của 4 kịch bản kiểm thử}}{22}{figure.caption.20}%

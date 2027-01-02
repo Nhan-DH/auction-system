@@ -490,7 +490,10 @@ static void cmd_cancel(Conn *c, char *args, long long now_epoch) {
     for (int i = 0; i < rcnt; i++) {
         int uid = g_parts[refund_idx[i]].user_id;
         send_to_user(uid, cancel_line);
-        send_to_user(uid, refund_line);
+        int sent = (send_to_user(uid, refund_line) == 0) ? 1 : 0;
+        User *pu = find_user(uid);
+        log_msg("LOBBY", "REFUND sid=%d uid=%d user=%s amount=%lld reason=CANCEL sent=%d",
+                s->id, uid, pu ? pu->username : "-", s->deposit_amount, sent);
     }
 
     log_msg("LOBBY", "CANCEL sid=%d by=%s refund=%d", s->id, admin->username, rcnt);

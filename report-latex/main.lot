@@ -1,0 +1,11 @@
+\contentsline {table}{\numberline {PC.1}{\ignorespaces Phân công 20 tính năng chi tiết của Nhóm 11}}{xii}{table.0.1}%
+\contentsline {table}{\numberline {PC.2}{\ignorespaces Tổng hợp cơ cấu tính năng và điểm theo từng thành viên}}{xiv}{table.caption.8}%
+\contentsline {table}{\numberline {1.1}{\ignorespaces Danh mục công nghệ và thư viện sử dụng trong hệ thống}}{3}{table.caption.9}%
+\contentsline {table}{\numberline {1.2}{\ignorespaces So sánh tham số vận hành giữa chế độ thường và chế độ Demo}}{4}{table.caption.10}%
+\contentsline {table}{\numberline {2.1}{\ignorespaces Danh mục 21 lệnh giao thức từ Client gửi lên Server}}{6}{table.2.1}%
+\contentsline {table}{\numberline {2.2}{\ignorespaces Các sự kiện chủ động đẩy (\texttt {EVT}) từ Server xuống Client}}{8}{table.caption.12}%
+\contentsline {table}{\numberline {2.3}{\ignorespaces Bảng mã lỗi chuẩn hóa trong phản hồi \texttt {ERR}}}{9}{table.caption.13}%
+\contentsline {table}{\numberline {2.4}{\ignorespaces Thiết kế chi tiết 4 bảng trong CSDL SQLite 3}}{12}{table.caption.16}%
+\contentsline {table}{\numberline {4.1}{\ignorespaces Tổng hợp kết quả kiểm thử đơn vị và tích hợp đầu-cuối}}{21}{table.caption.18}%
+\contentsline {table}{\numberline {4.2}{\ignorespaces Kết quả đo năng lực chịu tải thực tế (\texttt {tests/test\_load\_bots.py})}}{22}{table.caption.19}%
+\contentsline {table}{\numberline {PL.1}{\ignorespaces Cấu trúc tệp mã nguồn chính và thành viên phụ trách}}{26}{table.caption.23}%

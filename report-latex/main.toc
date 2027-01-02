@@ -1,0 +1,59 @@
+\contentsline {section}{\hbox to\@tempdima {\hfil }GIỚI THIỆU ĐỀ TÀI}{ii}{section*.1}%
+\contentsline {section}{\hbox to\@tempdima {\hfil }LỜI NÓI ĐẦU}{iii}{section*.2}%
+\thispagestyle {empty}
+\contentsline {section}{\hbox to\@tempdima {\hfil }DANH MỤC CHỮ VIẾT TẮT}{vii}{section*.3}%
+\contentsline {section}{\hbox to\@tempdima {\hfil }DANH MỤC HÌNH VẼ}{ix}{section*.4}%
+\contentsline {section}{\hbox to\@tempdima {\hfil }DANH MỤC BẢNG BIỂU}{x}{section*.5}%
+\contentsline {section}{\hbox to\@tempdima {\hfil }TÓM TẮT BÁO CÁO}{xi}{section*.6}%
+\contentsline {section}{\hbox to\@tempdima {\hfil }BẢNG PHÂN CÔNG CÔNG VIỆC}{xii}{section*.7}%
+\contentsline {section}{\numberline {1}TỔNG QUAN VÀ PHÂN TÍCH YÊU CẦU}{1}{section.1}%
+\contentsline {subsection}{\numberline {1.1}Bối cảnh và mục tiêu đề tài}{1}{subsection.1.1}%
+\contentsline {subsection}{\numberline {1.2}Phân tích yêu cầu chức năng}{1}{subsection.1.2}%
+\contentsline {subsubsection}{\numberline {1.2.1}Phân quyền vai trò và hạng tài khoản}{1}{subsubsection.1.2.1}%
+\contentsline {subsubsection}{\numberline {1.2.2}Quy tắc nghiệp vụ cốt lõi}{2}{subsubsection.1.2.2}%
+\contentsline {subsection}{\numberline {1.3}Phân tích yêu cầu phi chức năng}{2}{subsection.1.3}%
+\contentsline {subsection}{\numberline {1.4}Công nghệ, thư viện và cấu hình hệ thống}{3}{subsection.1.4}%
+\contentsline {section}{\numberline {2}PHÂN TÍCH VÀ THIẾT KẾ HỆ THỐNG}{5}{section.2}%
+\contentsline {subsection}{\numberline {2.1}Kiến trúc tổng thể hệ thống}{5}{subsection.2.1}%
+\contentsline {subsection}{\numberline {2.2}Thiết kế giao thức ứng dụng TCP}{5}{subsection.2.2}%
+\contentsline {subsubsection}{\numberline {2.2.1}Danh mục đầy đủ 21 lệnh Client $\rightarrow $ Server}{6}{subsubsection.2.2.1}%
+\contentsline {subsubsection}{\numberline {2.2.2}Danh mục sự kiện đẩy Server $\rightarrow $ Client (\texttt {EVT}) và mã lỗi}{8}{subsubsection.2.2.2}%
+\contentsline {subsubsection}{\numberline {2.2.3}Sơ đồ tuần tự giao tiếp Client--Server}{10}{subsubsection.2.2.3}%
+\contentsline {subsection}{\numberline {2.3}Thiết kế máy trạng thái phiên đấu giá và tiền cọc}{10}{subsection.2.3}%
+\contentsline {subsection}{\numberline {2.4}Thiết kế Cơ sở dữ liệu SQLite 3 (STT 16 --- Cả nhóm)}{11}{subsection.2.4}%
+\contentsline {subsection}{\numberline {2.5}Thiết kế Giao diện Web cục bộ (STT 11 --- Cả nhóm)}{13}{subsection.2.5}%
+\contentsline {section}{\numberline {3}CHI TIẾT TRIỂN KHAI CÁC TÍNH NĂNG THEO THÀNH VIÊN}{14}{section.3}%
+\contentsline {subsection}{\numberline {3.1}Phần thực hiện của Đỗ Hồng Nhân (20235797) --- 13 điểm riêng}{14}{subsection.3.1}%
+\contentsline {subsubsection}{\numberline {3.1.1}STT 1 (2đ): Xử lý truyền dòng (\texttt {src/common/net.c}, \texttt {server\_main.c})}{14}{subsubsection.3.1.1}%
+\contentsline {subsubsection}{\numberline {3.1.2}STT 2 (3đ): Cơ chế vào/ra socket trên server (\texttt {src/server/server\_main.c})}{14}{subsubsection.3.1.2}%
+\contentsline {subsubsection}{\numberline {3.1.3}STT 3 (3đ): Đăng ký và quản lý tài khoản (\texttt {src/server/auth.c}, \texttt {state.c})}{15}{subsubsection.3.1.3}%
+\contentsline {subsubsection}{\numberline {3.1.4}STT 4 (2đ): Đăng nhập và quản lý phiên (\texttt {src/server/auth.c})}{15}{subsubsection.3.1.4}%
+\contentsline {subsubsection}{\numberline {3.1.5}STT 19 (3đ): Hệ thống ghi log (\texttt {src/common/logger.h}, \texttt {logger.c})}{15}{subsubsection.3.1.5}%
+\contentsline {subsection}{\numberline {3.2}Phần thực hiện của Trịnh Đức Trung (20235854) --- 9 điểm riêng}{16}{subsection.3.2}%
+\contentsline {subsubsection}{\numberline {3.2.1}STT 5 (2đ): Client TCP và kiểm thử đầu cuối (\texttt {src/client/client.c})}{16}{subsubsection.3.2.1}%
+\contentsline {subsubsection}{\numberline {3.2.2}STT 6 (2đ): Tạo phiên và vật phẩm đấu giá (\texttt {src/server/lobby.c})}{16}{subsubsection.3.2.2}%
+\contentsline {subsubsection}{\numberline {3.2.3}STT 7 (1đ): Liệt kê và xem chi tiết phiên (\texttt {src/server/lobby.c})}{17}{subsubsection.3.2.3}%
+\contentsline {subsubsection}{\numberline {3.2.4}STT 8 (2đ): Nộp cọc và kiểm soát quyền tham gia phòng (\texttt {src/server/lobby.c})}{17}{subsubsection.3.2.4}%
+\contentsline {subsubsection}{\numberline {3.2.5}STT 9 (1đ): Hủy phiên chưa mở và hoàn cọc (\texttt {src/server/lobby.c})}{17}{subsubsection.3.2.5}%
+\contentsline {subsubsection}{\numberline {3.2.6}STT 10 (1đ): Xem lịch sử và nhật ký kiểm toán (\texttt {src/server/lobby.c})}{18}{subsubsection.3.2.6}%
+\contentsline {subsection}{\numberline {3.3}Phần thực hiện của Nguyễn Khắc Thanh Liêm (20235764) --- 11 điểm riêng}{18}{subsection.3.3}%
+\contentsline {subsubsection}{\numberline {3.3.1}STT 12 (1đ): Tham gia và rời phòng đấu giá (\texttt {src/server/auction.c})}{18}{subsubsection.3.3.1}%
+\contentsline {subsubsection}{\numberline {3.3.2}STT 13 (3đ): Tố giá (\texttt {src/server/auction.c})}{18}{subsubsection.3.3.2}%
+\contentsline {subsubsection}{\numberline {3.3.3}STT 14 (1đ): Mua trực tiếp (\texttt {src/server/auction.c})}{19}{subsubsection.3.3.3}%
+\contentsline {subsubsection}{\numberline {3.3.4}STT 15 (3đ): Thông báo gần hết giờ và reset thời gian (\texttt {src/server/auction.c})}{19}{subsubsection.3.3.4}%
+\contentsline {subsubsection}{\numberline {3.3.5}STT 17 (1đ): Xác nhận nhận giải và xử lý cọc sau phiên (\texttt {src/server/auction.c})}{19}{subsubsection.3.3.5}%
+\contentsline {subsubsection}{\numberline {3.3.6}STT 18 (1đ): Tích điểm nâng hạng VIP và xử phạt khóa đấu giá (\texttt {src/server/auction.c})}{19}{subsubsection.3.3.6}%
+\contentsline {subsubsection}{\numberline {3.3.7}STT 20 (1đ): Test tải cho phòng đấu giá (\texttt {tests/test\_load\_bots.py})}{20}{subsubsection.3.3.7}%
+\contentsline {subsection}{\numberline {3.4}Phần thực hiện chung của Cả nhóm --- 8 điểm chung}{20}{subsection.3.4}%
+\contentsline {subsubsection}{\numberline {3.4.1}STT 11 (3đ): Giao diện người dùng Web GUI cục bộ (\texttt {gui/})}{20}{subsubsection.3.4.1}%
+\contentsline {subsubsection}{\numberline {3.4.2}STT 16 (5đ): Triển khai CSDL SQLite 3 và khôi phục gián đoạn (\texttt {src/server/db.c})}{20}{subsubsection.3.4.2}%
+\contentsline {section}{\numberline {4}KIỂM THỬ, ĐÁNH GIÁ HIỆU NĂNG VÀ KẾT LUẬN}{21}{section.4}%
+\contentsline {subsection}{\numberline {4.1}Kiểm thử đơn vị và kiểm thử tích hợp đầu-cuối}{21}{subsection.4.1}%
+\contentsline {subsection}{\numberline {4.2}Kiểm thử mạng LAN nhiều máy và kiểm chứng Wireshark}{21}{subsection.4.2}%
+\contentsline {subsection}{\numberline {4.3}Kết quả kiểm thử độ tải thực tế}{22}{subsection.4.3}%
+\contentsline {subsection}{\numberline {4.4}Đánh giá tổng kết, hạn chế và hướng phát triển}{23}{subsection.4.4}%
+\contentsline {subsubsection}{\numberline {4.4.1}Ưu điểm đạt được}{23}{subsubsection.4.4.1}%
+\contentsline {subsubsection}{\numberline {4.4.2}Hạn chế hiện tại}{23}{subsubsection.4.4.2}%
+\contentsline {subsubsection}{\numberline {4.4.3}Hướng phát triển}{23}{subsubsection.4.4.3}%
+\contentsline {section}{\hbox to\@tempdima {\hfil }TÀI LIỆU THAM KHẢO}{24}{section*.21}%
+\contentsline {section}{\hbox to\@tempdima {\hfil }PHỤ LỤC}{25}{section*.22}%
