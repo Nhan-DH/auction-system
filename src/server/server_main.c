@@ -388,9 +388,11 @@ int main(int argc, char **argv) {
         long long now_epoch = now_epoch_ms();
         long long now_mono = now_mono_ms();
 
-        /* Thứ tự bắt buộc: idle -> lobby -> auction (deadline trước, lệnh sau) */
+        /* Ngắt kết nối idle quá hạn theo đồng hồ monotonic. */
         tick_idle(now_mono);
+        /* Gửi nhắc lịch và tự mở các phiên đến giờ bắt đầu. */
         tick_lobby(now_epoch);
+        /* Cảnh báo, kết thúc phiên đấu giá và xử lý hạn xác nhận giải. */
         tick_auction(now_epoch);
 
         if (n == 0) continue;
